@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dispara AI Mobile Pro - Dashboard</title>
+
+    <!-- Fonte Inter Corporativa -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Inter"', 'sans-serif'] },
+                    colors: {
+                        'brand-dark': '#0B1E36',
+                        'brand-blue': '#2563EB',
+                        'brand-blue-hover': '#1D4ED8',
+                        'brand-bg': '#F4F7F9',
+                        'brand-border': '#E2E8F0',
+                        'brand-text': '#334155'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #F4F7F9; color: #334155; }
+        .panel-clean {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .btn-clean { transition: all 0.18s ease; font-weight: 600; }
+        .btn-clean:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 8px -1px rgba(0, 0, 0, 0.12); }
+        .btn-clean:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+        .input-clean { border: 1px solid #CBD5E1; transition: all 0.2s ease; }
+        .input-clean:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); outline: none; }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+        .sending-pulse { animation: pulse-ring 1.8s infinite; }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #F4F7F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden selection:bg-brand-blue selection:text-white">
+
+    <!-- CABEÇALHO PRINCIPAL -->
+    <header class="bg-brand-dark text-white px-4 lg:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 z-50 sticky top-0 shadow-md">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-brand-blue flex items-center justify-center font-bold">
+                <i class="fa-brands fa-whatsapp text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg lg:text-xl tracking-tight leading-none text-white flex items-center gap-2">
+                    Dispara AI
+                    <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-[11px] font-semibold">Mobile Pro</span>
+                </h1>
+                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <!-- Seletor Limpo: USB Android | Modo iPhone -->
+            <div class="bg-slate-800/90 p-1 rounded-lg border border-slate-700 flex items-center text-xs">
+                <button id="mode-btn-adb" onclick="alterarModoOperacao('adb')" class="px-3.5 py-1.5 rounded-md font-semibold transition-all bg-brand-blue text-white flex items-center gap-1.5">
+                    <i class="fa-brands fa-android"></i> USB Android
+                </button>
+                <button id="mode-btn-bridge" onclick="alterarModoOperacao('bridge')" class="px-3.5 py-1.5 rounded-md font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+                    <i class="fa-brands fa-apple"></i> Modo iPhone
+                </button>
+            </div>
+
+            <!-- Badge Conectado + Botão Anular USB -->
+            <div id="usb-status" class="hidden items-center gap-3 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                <div class="flex flex-col">
+                    <span id="usb-device-name" class="text-xs font-bold leading-tight text-white">Smartphone Conectado</span>
+                    <span id="usb-device-sub" class="text-[9px] uppercase tracking-wider text-emerald-300">ADB Ativo</span>
+                </div>
+                <button onclick="encerrarConexaoUSB('Conexão USB cancelada e resetada.', false)" class="ml-1 bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors">
+                    <i class="fa-solid fa-plug-circle-xmark mr-1"></i>Desconectar
+                </button>
+            </div>
+
+            <button id="btn-conectar" onclick="conectarUSB()" class="btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2">
+                <i class="fa-brands fa-usb text-base"></i> <span id="btn-conectar-label">Conectar USB</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- AVISO APENAS QUANDO ABERTO EM MOLDURA DE PRÉ-VISUALIZAÇÃO (SOME NO GITHUB PAGES) -->
+    <div id="iframe-usb-warning" class="hidden bg-blue-50 border-b border-blue-200 px-6 py-2.5 text-xs text-blue-900 items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+            <i class="fa-brands fa-github text-brand-dark text-base shrink-0"></i>
+            <span><b>Modo de Pré-visualização:</b> Para conectar o Cabo USB no Chrome, baixe este <code>index.html</code> e abra pelo seu link publicado no <b>GitHub Pages</b>.</span>
+        </div>
+        <button onclick="baixarArquivoHTML()" class="shrink-0 bg-brand-blue hover:bg-brand-blue-hover text-white font-bold px-3 py-1.5 rounded-lg text-xs">
+            <i class="fa-solid fa-download mr-1"></i>Baixar index.html
+        </button>
+    </div>
+
+    <!-- AVISO AUTOMÁTICO DE PERMISSÃO DE TOQUE (XIAOMI / SAMSUNG NOVO) -->
+    <div id="device-alert-bar" class="hidden bg-amber-50 border-b border-amber-200 px-6 py-3 text-xs text-amber-900 items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base shrink-0"></i>
+            <span id="device-alert-text">Permissão adicional necessária no aparelho.</span>
+        </div>
+        <button onclick="document.getElementById('device-alert-bar').classList.add('hidden')" class="text-amber-800 font-bold text-xs">Fechar</button>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 w-full max-w-[1640px] mx-auto p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- COLUNA ESQUERDA -->
+        <div class="xl:col-span-5 flex flex-col gap-5">
+
+            <!-- BASE DE DADOS -->
+            <div class="panel-clean p-5">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2">
+                        <i class="fa-solid fa-database text-brand-blue"></i> Base de Dados
+                    </h2>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="exportarSessaoJSON()" class="text-[11px] bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 font-semibold px-2.5 py-1 rounded-md">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i>Salvar Sessão
+                        </button>
+                        <label class="text-[11px] bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 font-semibold px-2.5 py-1 rounded-md cursor-pointer">
+                            <i class="fa-solid fa-folder-open mr-1"></i>Carregar
+                            <input type="file" accept=".json" class="hidden" onchange="importarSessaoJSON(event)">
+                        </label>
+                        <button onclick="solicitarLimparBase()" class="text-[11px] text-red-600 hover:text-red-700 font-semibold px-2 py-1 rounded-md hover:bg-red-50">
+                            <i class="fa-solid fa-trash-can mr-1"></i>Limpar Fila
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="paste-area" rows="3" class="w-full bg-gray-50 input-clean rounded-lg p-3 text-sm text-brand-dark placeholder-gray-400 resize-none" placeholder="Cole do VDI ou Planilha (Cód, Nome, Telefone e colunas opcionais :a, :b, :c)"></textarea>
+
+                <button onclick="processarEntradas()" class="w-full mt-3 btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white py-2.5 rounded-lg text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-filter"></i> Analisar e Injetar na Fila
+                </button>
+            </div>
+
+            <!-- MENSAGENS, MACROS (:re, :a, :b, :c) E VARIAÇÕES -->
+            <div class="panel-clean p-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2">
+                        <i class="fa-solid fa-message text-brand-blue"></i> Mensagens
+                    </h2>
+                    <button onclick="document.getElementById('custom-macros-panel').classList.toggle('hidden')" class="text-[11px] font-semibold text-brand-blue bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md border border-blue-200">
+                        <i class="fa-solid fa-sliders mr-1"></i>Textos :a :b :c
+                    </button>
+                </div>
+
+                <div class="bg-blue-50 p-3 rounded-lg border border-blue-100 mb-3">
+                    <p class="text-[11px] text-blue-900 leading-relaxed">
+                        <b>Macros:</b> Digite <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:re</code> para puxar o Nome padrão do contato, e use <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:a</code>, <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:b</code>, <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:c</code> para informações ou variações personalizadas.<br>
+                        <b>Variações:</b> Adicione variações abaixo para sorteio automático anti-bloqueio.
+                    </p>
+                </div>
+
+                <!-- Configuração opcional das letras :a, :b, :c... -->
+                <div id="custom-macros-panel" class="hidden bg-gray-50 p-3.5 rounded-lg border border-gray-200 mb-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Valores Padrão (:a, :b, :c...)</span>
+                        <button onclick="adicionarLetraMacro()" class="text-[10px] bg-white hover:bg-gray-100 text-brand-blue font-bold px-2 py-0.5 rounded border border-gray-200">
+                            <i class="fa-solid fa-plus mr-1"></i>Nova Letra
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-gray-500 mb-2">Use <b>|</b> para sortear opções dentro da mesma letra (ex: <code>oferta especial|condição exclusiva</code>):</p>
+                    <div id="custom-macros-list" class="flex flex-col gap-2 max-h-[150px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <div id="variacoes-container" class="flex flex-col gap-3 mb-3 max-h-[250px] overflow-y-auto pr-1"></div>
+
+                <div class="flex gap-2.5">
+                    <button onclick="addVariacao()" class="flex-1 btn-clean bg-gray-100 hover:bg-gray-200 text-brand-dark py-2.5 rounded-lg text-xs border border-gray-200">
+                        <i class="fa-solid fa-plus text-brand-blue mr-1"></i> Adicionar Variação
+                    </button>
+                    <button onclick="testarMacro()" class="btn-clean bg-gray-100 hover:bg-gray-200 text-brand-dark px-4 py-2.5 rounded-lg text-xs border border-gray-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-eye text-brand-blue"></i> Simular
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONFIGURAÇÕES -->
+            <div class="panel-clean p-5">
+                <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2 mb-4">
+                    <i class="fa-solid fa-sliders text-brand-blue"></i> Configurações
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">App Alvo</label>
+                        <select id="cfg-app" onchange="salvarEstado()" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
+                            <option value="com.whatsapp.w4b">WhatsApp Business</option>
+                            <option value="com.whatsapp">WhatsApp Normal</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Método de Clique</label>
+                        <select id="cfg-click" onchange="toggleCoordenadas(); salvarEstado();" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
+                            <option value="smart">Inteligente (Botão Enviar + Verifica)</option>
+                            <option value="auto">Automático (Enter + Verifica)</option>
+                            <option value="manual">Manual (Coordenadas X/Y)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="painel-coord" class="hidden bg-gray-50 p-3.5 rounded-lg border border-gray-200 mb-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Coordenadas X / Y</label>
+                        <button onclick="detectarCoordenadasBotao()" class="text-[10px] bg-blue-100 hover:bg-blue-200 text-brand-blue font-bold px-2 py-0.5 rounded">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Capturar da Tela
+                        </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="number" id="cfg-tap-x" onchange="salvarEstado()" value="980" class="w-full bg-white input-clean rounded-md px-2 py-1.5 text-sm text-center">
+                        <input type="number" id="cfg-tap-y" onchange="salvarEstado()" value="2100" class="w-full bg-white input-clean rounded-md px-2 py-1.5 text-sm text-center">
+                        <button onclick="testarToque()" class="btn-clean bg-brand-dark text-white px-3 rounded-md text-xs"><i class="fa-solid fa-bullseye"></i></button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-center">
+                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Mín.</label>
+                        <div class="flex items-center justify-center gap-1">
+                            <input type="number" id="cfg-delay-min" min="3" onchange="atualizarInterface(); salvarEstado();" value="8" class="w-12 bg-white rounded border border-gray-200 text-base text-brand-dark font-bold text-center">
+                            <span class="text-[10px] text-gray-400 font-bold">s</span>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-center">
+                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Máx.</label>
+                        <div class="flex items-center justify-center gap-1">
+                            <input type="number" id="cfg-delay-max" min="5" onchange="atualizarInterface(); salvarEstado();" value="21" class="w-12 bg-white rounded border border-gray-200 text-base text-brand-dark font-bold text-center">
+                            <span class="text-[10px] text-gray-400 font-bold">s</span>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-center">
+                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Lote</label>
+                        <div class="flex items-center justify-center gap-1">
+                            <input type="number" id="cfg-batch-size" min="0" onchange="salvarEstado()" value="25" class="w-12 bg-white rounded border border-gray-200 text-base text-brand-dark font-bold text-center">
+                            <span class="text-[10px] text-gray-400 font-bold">msg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUNA DIREITA: PALCO, MÉTRICAS E AUDITORIA REAL -->
+        <div class="xl:col-span-7 flex flex-col gap-5">
+
+            <!-- PALCO DE EXECUÇÃO -->
+            <div class="panel-clean flex flex-col items-center justify-center relative min-h-[400px] overflow-hidden p-6 lg:p-8">
+                <div id="paused-banner" class="hidden w-full max-w-xl mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 items-center justify-between gap-3 z-10">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-circle-pause text-amber-600 text-lg"></i>
+                        <div>
+                            <p class="font-bold">Campanha Pausada • Posição Salva</p>
+                            <p id="paused-banner-detail" class="text-[11px] text-amber-700">Pronto para retomar exatamente de onde parou.</p>
+                        </div>
+                    </div>
+                    <button onclick="solicitarReiniciarProgresso()" class="shrink-0 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg font-semibold text-[11px]">
+                        Reiniciar do 1º
+                    </button>
+                </div>
+
+                <div class="text-center relative z-10 w-full max-w-xl flex flex-col items-center">
+                    <span id="stage-status" class="px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-bold tracking-widest uppercase mb-3">
+                        Sistema Ocioso
+                    </span>
+
+                    <h2 id="stage-name" class="text-2xl lg:text-4xl font-extrabold text-brand-dark mb-1.5 tracking-tight break-words">Aguardando Base</h2>
+                    <p id="stage-phone" class="text-lg font-medium text-gray-400 mb-2">---</p>
+                    <p id="stage-code" class="text-xs font-bold text-brand-blue mb-4 uppercase tracking-wider bg-blue-50 px-3 py-1 rounded hidden border border-blue-100">CÓDIGO: ---</p>
+
+                    <div class="w-full max-w-md mb-5">
+                        <div class="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-1">
+                            <span>Progresso da Fila</span>
+                            <span id="progress-text-right">0% (0/0)</span>
+                        </div>
+                        <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden border border-gray-200">
+                            <div id="progress-bar" class="bg-brand-blue h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div id="action-feedback" class="hidden flex-col items-center justify-center mb-5">
+                        <div id="action-icon-box" class="w-16 h-16 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center mb-2.5">
+                            <i id="action-icon" class="fa-solid fa-robot text-2xl"></i>
+                        </div>
+                        <p id="action-text" class="text-xs font-bold text-brand-dark uppercase tracking-wide">Aguardando...</p>
+                    </div>
+
+                    <!-- Painel Modo iPhone -->
+                    <div id="bridge-panel" class="hidden w-full bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4 text-left">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold text-brand-dark"><i class="fa-brands fa-apple mr-1"></i>Modo iPhone Ativo</span>
+                            <button onclick="reabrirConversaIphone()" class="text-[11px] text-brand-blue hover:underline font-semibold">Reabrir Conversa</button>
+                        </div>
+                        <p class="text-[11px] text-gray-600 mb-3">Envie com <b>Enter</b> no WhatsApp conectado ao iPhone e registre o resultado (teclas <b>1</b>, <b>2</b> ou <b>3</b>):</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="confirmarModoIphone('Enviado ✓', 'Confirmado no Modo iPhone')" class="btn-clean bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-xs">[1] Enviado</button>
+                            <button onclick="confirmarModoIphone('Sem WhatsApp', 'Sem conta no WhatsApp')" class="btn-clean bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-lg text-xs">[2] Sem Whats</button>
+                            <button onclick="confirmarModoIphone('Falha no Envio', 'Pulado manualmente')" class="btn-clean bg-gray-200 hover:bg-gray-300 text-gray-700 py-2.5 rounded-lg text-xs">[3] Pular</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 w-full">
+                        <button id="btn-start" onclick="iniciarOuContinuar()" class="btn-clean flex-1 bg-brand-blue hover:bg-brand-blue-hover text-white font-bold text-base lg:text-lg py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+                            <i id="btn-start-icon" class="fa-solid fa-paper-plane"></i>
+                            <span id="btn-start-text">INICIAR DISPAROS</span>
+                        </button>
+                        <button id="btn-pause" onclick="pausarCampanha('Campanha pausada! Você pode retomar quando quiser.')" class="hidden btn-clean flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold text-base lg:text-lg py-4 rounded-xl items-center justify-center gap-3 shadow-lg shadow-amber-500/25">
+                            <i class="fa-solid fa-pause"></i> PAUSAR DISPAROS
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÉTRICAS -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div class="panel-clean p-3.5">
+                    <p class="text-[10px] text-gray-500 uppercase font-bold">Pendentes</p>
+                    <p id="stat-pendentes" class="text-2xl font-extrabold text-brand-dark mt-1">0</p>
+                </div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-emerald-500">
+                    <p class="text-[10px] text-gray-500 uppercase font-bold">Enviados</p>
+                    <p id="stat-confirmados" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+                </div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-amber-500">
+                    <p class="text-[10px] text-gray-500 uppercase font-bold">Sem Whats</p>
+                    <p id="stat-sem-whats" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-red-500 cursor-pointer hover:bg-red-50/60" onclick="recolocarFalhas()" title="Clique para recolocar falhas na fila">
+                    <p class="text-[10px] text-gray-500 uppercase font-bold">Falhas ↻</p>
+                    <p id="stat-falhas" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
+                </div>
+                <div class="col-span-2 sm:col-span-1 panel-clean p-3.5">
+                    <p class="text-[10px] text-gray-500 uppercase font-bold">Tempo Est.</p>
+                    <p id="stat-eta" class="text-lg font-extrabold text-brand-dark mt-1">00h 00m</p>
+                </div>
+            </div>
+
+            <!-- TABELA DE AUDITORIA -->
+            <div class="panel-clean flex flex-col overflow-hidden">
+                <div class="p-4 border-b border-gray-200 flex flex-wrap justify-between items-center gap-3 bg-gray-50/70">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs font-bold text-brand-dark uppercase mr-2"><i class="fa-solid fa-clipboard-list text-brand-blue mr-1"></i>Status Real</span>
+                        <button onclick="setFiltro('todos')" id="tab-flt-todos" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-brand-blue text-white">Todos</button>
+                        <button onclick="setFiltro('pendente')" id="tab-flt-pendente" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Pendentes</button>
+                        <button onclick="setFiltro('confirmado')" id="tab-flt-confirmado" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Enviados</button>
+                        <button onclick="setFiltro('sem_whats')" id="tab-flt-sem_whats" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Sem WhatsApp</button>
+                        <button onclick="setFiltro('falha')" id="tab-flt-falha" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Falhas</button>
+                    </div>
+                    <button onclick="exportarCSV()" class="btn-clean bg-brand-dark hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> Relatório CSV
+                    </button>
+                </div>
+
+                <div class="max-h-[290px] overflow-y-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-[10px] uppercase text-gray-500 font-bold border-b border-gray-200 bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="py-2.5 px-4">#</th>
+                                <th class="py-2.5 px-4">Nome (:re) / Extras</th>
+                                <th class="py-2.5 px-4">Telefone</th>
+                                <th class="py-2.5 px-4">Verificação</th>
+                                <th class="py-2.5 px-4 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-table-body" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL REVISÃO DE IMPORTAÇÃO -->
+    <div id="modal-preview" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+                <h2 class="text-base font-bold text-brand-dark"><i class="fa-solid fa-clipboard-check text-brand-blue mr-2"></i>Revisão de Importação</h2>
+                <button onclick="fecharModal('modal-preview')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-3 bg-blue-50 border-b border-blue-100 flex justify-between items-center px-5 text-xs font-bold text-blue-800">
+                <span>Desduplicação Automática Ativa</span>
+                <span id="preview-count" class="bg-white px-2.5 py-0.5 rounded border border-blue-200">0 Registros</span>
+            </div>
+            <div class="flex-1 overflow-y-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] uppercase text-gray-500 font-bold border-b bg-gray-50 sticky top-0">
+                        <tr>
+                            <th class="py-2.5 px-5">Nome (:re)</th>
+                            <th class="py-2.5 px-5">Cód. / Extras (:a, :b, :c)</th>
+                            <th class="py-2.5 px-5 text-right">Telefone</th>
+                        </tr>
+                    </thead>
+                    <tbody id="preview-table-body" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+            <div class="p-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
+                <button onclick="fecharModal('modal-preview')" class="btn-clean bg-white text-gray-600 border border-gray-300 px-4 py-2 rounded-lg text-xs">Cancelar</button>
+                <button onclick="confirmarImportacao()" class="btn-clean bg-brand-blue text-white px-5 py-2 rounded-lg text-xs">Aprovar Base</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SIMULAR MENSAGEM -->
+    <div id="modal-msg" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 flex flex-col">
+            <h2 class="text-sm font-bold text-brand-dark uppercase mb-4"><i class="fa-solid fa-flask text-brand-blue mr-2"></i>Simulação da Mensagem</h2>
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-5 relative">
+                <div id="msg-preview-badge" class="absolute -top-2.5 left-3 bg-brand-blue text-white px-2 py-0.5 rounded text-[9px] font-bold uppercase">Simulando</div>
+                <p id="msg-preview-text" class="text-sm text-brand-text font-medium whitespace-pre-wrap leading-relaxed mt-2"></p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="testarMacro()" class="flex-1 btn-clean py-2.5 bg-blue-50 text-brand-blue border border-blue-200 rounded-lg text-xs">Sortear Outra</button>
+                <button onclick="fecharModal('modal-msg')" class="flex-1 btn-clean py-2.5 bg-gray-100 text-brand-dark border border-gray-200 rounded-lg text-xs">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAÇÃO -->
+    <div id="modal-confirm" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[150] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 flex flex-col">
+            <h3 id="confirm-title" class="text-base font-bold text-brand-dark mb-2">Confirmar</h3>
+            <p id="confirm-desc" class="text-sm text-gray-600 mb-5"></p>
+            <div class="flex justify-end gap-3">
+                <button onclick="fecharModal('modal-confirm')" class="btn-clean bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-xs">Cancelar</button>
+                <button id="confirm-btn-yes" class="btn-clean bg-red-600 text-white px-5 py-2 rounded-lg text-xs">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[200] flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <script>
+        const STORAGE_KEY = 'disparaAiProState_v6';
+        const RSA_KEY_STORE = 'disparaAiProRsaKey_v6';
+        const LETRAS = 'abcdefghijklmnopqrstuvwxyz'.split('');
+        const memStore = {};
+
+        function getStore(k) { try { return localStorage.getItem(k); } catch (_) { return memStore[k] || null; } }
+        function setStore(k, v) { memStore[k] = v; try { localStorage.setItem(k, v); } catch (_) {} }
+
+        // Estado Geral
+        let contatosBase = [];
+        let contatosTemp = [];
+        let currentIndex = 0;
+        let isCampaignActive = false;
+        let isProcessingCore = false;
+        let variaveisMensagem = [""];
+        let macrosPersonalizadas = [{ letra: 'a', valor: '' }, { letra: 'b', valor: '' }, { letra: 'c', valor: '' }];
+        let modoOperacao = 'adb';
+        let filtroAtual = 'todos';
+        let enviadosLote = 0;
+        let iphoneResolver = null;
+        let ultimoUrlIphone = '';
+
+        // Estado USB / ADB Serializado (Fila única sem concorrência de transferIn)
+        let usbDevice = null;
+        let epIn = null;
+        let epOut = null;
+        let epInMaxPkt = 512;
+        let epOutMaxPkt = 512;
+        let claimedIntf = null;
+        let isAdbReady = false;
+        let adbSessionId = 0;
+        let localStreamId = 1;
+        let packetWaiters = [];
+        let usbByteBuffer = new Uint8Array(0);
+        let usbWriteQueue = Promise.resolve();
+        let deviceInfo = { brand: 'Android', model: '', release: '', sdk: 30, xmlPath: '/data/local/tmp/ui_dump.xml' };
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        const esc = s => String(s || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        window.onload = function () {
+            carregarEstado();
+            checarAmbienteIframeUSB();
+            if ('usb' in navigator) {
+                navigator.usb.addEventListener('disconnect', ev => {
+                    if (usbDevice && ev.device === usbDevice) {
+                        encerrarConexaoUSB("Cabo USB desconectado! Conexão anulada totalmente e fila pausada.", true);
+                    }
+                });
+            }
+            window.addEventListener('keydown', e => {
+                if (!iphoneResolver || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+                if (e.key === '1') confirmarModoIphone('Enviado ✓', 'Confirmado via tecla [1]');
+                if (e.key === '2') confirmarModoIphone('Sem WhatsApp', 'Sem WhatsApp via tecla [2]');
+                if (e.key === '3') confirmarModoIphone('Falha no Envio', 'Pulado via tecla [3]');
+            });
+            atualizarInterface();
+        };
+
+        function checarAmbienteIframeUSB() {
+            let bloqueado = false;
+            try {
+                if (window.self !== window.top) {
+                    const pol = document.permissionsPolicy || document.featurePolicy;
+                    if (pol && typeof pol.allowsFeature === 'function' && !pol.allowsFeature('usb')) {
+                        bloqueado = true;
+                    }
+                }
+            } catch (_) {
+                bloqueado = true;
+            }
+            if (bloqueado) {
+                const bar = document.getElementById('iframe-usb-warning');
+                bar.classList.remove('hidden');
+                bar.classList.add('flex');
+            }
+        }
+
+        function baixarArquivoHTML() {
+            salvarEstado();
+            const barra = document.getElementById('iframe-usb-warning');
+            const estavaVisivel = !barra.classList.contains('hidden');
+            barra.classList.add('hidden');
+            barra.classList.remove('flex');
+            const fonte = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            if (estavaVisivel) { barra.classList.remove('hidden'); barra.classList.add('flex'); }
+            const blob = new Blob([fonte], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'index.html';
+            a.click();
+        }
+
+        // Persistência
+        function salvarEstado() {
+            setStore(STORAGE_KEY, JSON.stringify({
+                contatosBase,
+                currentIndex,
+                variaveisMensagem,
+                macrosPersonalizadas,
+                modoOperacao,
+                app: document.getElementById('cfg-app').value,
+                clickMode: document.getElementById('cfg-click').value,
+                tapX: document.getElementById('cfg-tap-x').value,
+                tapY: document.getElementById('cfg-tap-y').value,
+                delayMin: document.getElementById('cfg-delay-min').value,
+                delayMax: document.getElementById('cfg-delay-max').value,
+                batchSize: document.getElementById('cfg-batch-size').value
+            }));
+        }
+
+        function carregarEstado() {
+            const raw = getStore(STORAGE_KEY);
+            if (raw) {
+                try {
+                    const d = JSON.parse(raw);
+                    if (Array.isArray(d.contatosBase)) contatosBase = d.contatosBase;
+                    if (typeof d.currentIndex === 'number') currentIndex = d.currentIndex;
+                    if (Array.isArray(d.variaveisMensagem) && d.variaveisMensagem.length) variaveisMensagem = d.variaveisMensagem;
+                    if (Array.isArray(d.macrosPersonalizadas) && d.macrosPersonalizadas.length) macrosPersonalizadas = d.macrosPersonalizadas;
+                    if (d.modoOperacao) modoOperacao = d.modoOperacao;
+                    if (d.app) document.getElementById('cfg-app').value = d.app;
+                    if (d.clickMode) document.getElementById('cfg-click').value = d.clickMode;
+                    if (d.tapX) document.getElementById('cfg-tap-x').value = d.tapX;
+                    if (d.tapY) document.getElementById('cfg-tap-y').value = d.tapY;
+                    if (d.delayMin) document.getElementById('cfg-delay-min').value = d.delayMin;
+                    if (d.delayMax) document.getElementById('cfg-delay-max').value = d.delayMax;
+                    if (d.batchSize !== undefined) document.getElementById('cfg-batch-size').value = d.batchSize;
+                } catch (_) {}
+            }
+            toggleCoordenadas();
+            renderMacrosUI();
+            renderVariacoesUI();
+            aplicarVisualModo();
+        }
+
+        function exportarSessaoJSON() {
+            if (!contatosBase.length) return showToast("A fila está vazia.", "warning");
+            salvarEstado();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([getStore(STORAGE_KEY)], { type: 'application/json' }));
+            a.download = `Sessao_DisparaAI_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast("Sessão salva com sucesso!", "success");
+        }
+
+        function importarSessaoJSON(ev) {
+            const file = ev.target.files && ev.target.files[0];
+            if (!file) return;
+            if (isCampaignActive) return showToast("Pause os disparos antes de carregar.", "error");
+            const r = new FileReader();
+            r.onload = e => {
+                try {
+                    const p = JSON.parse(e.target.result);
+                    if (!Array.isArray(p.contatosBase)) throw new Error();
+                    setStore(STORAGE_KEY, JSON.stringify(p));
+                    carregarEstado();
+                    atualizarInterface();
+                    showToast(`Sessão carregada (${contatosBase.length} contatos)!`, "success");
+                } catch (_) {
+                    showToast("Arquivo de sessão inválido.", "error");
+                }
+                ev.target.value = '';
+            };
+            r.readAsText(file);
+        }
+
+        // Modais e Toasts
+        function abrirModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function fecharModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+        function confirmarAcao(titulo, desc, callback) {
+            document.getElementById('confirm-title').innerText = titulo;
+            document.getElementById('confirm-desc').innerText = desc;
+            document.getElementById('confirm-btn-yes').onclick = () => { fecharModal('modal-confirm'); callback(); };
+            abrirModal('modal-confirm');
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            let cor = 'border-blue-500', ic = 'fa-circle-info text-blue-500';
+            if (type === 'error') { cor = 'border-red-500'; ic = 'fa-circle-xmark text-red-500'; }
+            if (type === 'success') { cor = 'border-emerald-500'; ic = 'fa-circle-check text-emerald-500'; }
+            if (type === 'warning') { cor = 'border-amber-500'; ic = 'fa-triangle-exclamation text-amber-500'; }
+            t.className = `bg-white border-l-4 ${cor} px-4 py-3 rounded-lg shadow-xl flex items-center gap-3 pointer-events-auto max-w-sm`;
+            t.innerHTML = `<i class="fa-solid ${ic} text-lg shrink-0"></i><span class="text-xs font-semibold text-gray-700">${esc(msg)}</span>`;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 4500);
+        }
+
+        // Modos: USB Android | Modo iPhone
+        function alterarModoOperacao(novo) {
+            if (isCampaignActive) return showToast("Pause os disparos antes de mudar o modo.", "warning");
+            modoOperacao = novo;
+            aplicarVisualModo();
+            salvarEstado();
+            atualizarInterface();
+        }
+
+        function aplicarVisualModo() {
+            const bAdb = document.getElementById('mode-btn-adb');
+            const bBrg = document.getElementById('mode-btn-bridge');
+            const bCon = document.getElementById('btn-conectar');
+            const stUsb = document.getElementById('usb-status');
+
+            if (modoOperacao === 'adb') {
+                bAdb.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all bg-brand-blue text-white flex items-center gap-1.5";
+                bBrg.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
+                bCon.classList.toggle('hidden', isAdbReady);
+                stUsb.classList.toggle('hidden', !isAdbReady);
+                stUsb.classList.toggle('flex', isAdbReady);
+            } else {
+                bBrg.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all bg-brand-blue text-white flex items-center gap-1.5";
+                bAdb.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
+                bCon.classList.add('hidden');
+                stUsb.classList.add('hidden');
+                stUsb.classList.remove('flex');
+                document.getElementById('bridge-panel').classList.add('hidden');
+            }
+        }
+
+        // Macros (:re, :a, :b, :c...) e Variações
+        function renderMacrosUI() {
+            const list = document.getElementById('custom-macros-list');
+            list.innerHTML = '';
+            macrosPersonalizadas.forEach((m, idx) => {
+                const d = document.createElement('div');
+                d.className = "flex items-center gap-2";
+                d.innerHTML = `
+                    <span class="w-9 text-center bg-blue-100 text-brand-blue font-extrabold text-xs py-1.5 rounded border border-blue-200 shrink-0">:${esc(m.letra)}</span>
+                    <input type="text" value="${esc(m.valor)}" oninput="macrosPersonalizadas[${idx}].valor=this.value; salvarEstado();" placeholder="Texto ou variações separadas por | para :${esc(m.letra)}" class="flex-1 bg-white input-clean rounded-md px-2.5 py-1.5 text-xs">
+                    ${macrosPersonalizadas.length > 3 ? `<button onclick="macrosPersonalizadas.splice(${idx},1); renderMacrosUI(); salvarEstado();" class="text-gray-400 hover:text-red-500 px-1"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                `;
+                list.appendChild(d);
+            });
+        }
+
+        function adicionarLetraMacro() {
+            const usadas = macrosPersonalizadas.map(m => m.letra);
+            const prox = LETRAS.find(l => !usadas.includes(l));
+            if (!prox) return;
+            macrosPersonalizadas.push({ letra: prox, valor: '' });
+            renderMacrosUI();
+            salvarEstado();
+        }
+
+        function renderVariacoesUI() {
+            const c = document.getElementById('variacoes-container');
+            c.innerHTML = '';
+            variaveisMensagem.forEach((txt, i) => {
+                const d = document.createElement('div');
+                d.className = "relative";
+                d.innerHTML = `
+                    <div class="absolute top-2 right-2 flex items-center gap-1.5 z-10">
+                        <span class="bg-gray-100 text-gray-500 text-[9px] px-2 py-0.5 rounded font-bold border border-gray-200">VARIAÇÃO ${i + 1}</span>
+                        ${variaveisMensagem.length > 1 ? `<button onclick="variaveisMensagem.splice(${i},1); renderVariacoesUI(); salvarEstado();" class="bg-white border border-gray-200 text-gray-400 hover:text-red-500 rounded w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-trash text-[10px]"></i></button>` : ''}
+                    </div>
+                    <textarea rows="3" class="w-full bg-white input-clean rounded-lg p-3 pt-8 text-sm text-brand-dark font-medium resize-none" placeholder="Escreva a mensagem (ex: Olá :re, :a)..." oninput="variaveisMensagem[${i}]=this.value; salvarEstado();">${esc(txt)}</textarea>
+                `;
+                c.appendChild(d);
+            });
+        }
+
+        function addVariacao() { variaveisMensagem.push(""); renderVariacoesUI(); salvarEstado(); }
+
+        function sortearPipe(str) {
+            const p = String(str || '').split('|').map(s => s.trim()).filter(Boolean);
+            return p.length ? p[Math.floor(Math.random() * p.length)] : '';
+        }
+
+        function parseMensagem(tpl, contato) {
+            let txt = String(tpl || '').replace(/:re:?/gi, (contato && contato.name) ? contato.name : 'Cliente');
+            const ex = (contato && contato.extras) ? contato.extras : {};
+            LETRAS.forEach(l => {
+                const rx = new RegExp(`:${l}(?![a-zA-Z]):?`, 'gi');
+                if (!rx.test(txt)) return;
+                let val = '';
+                if (ex[l] !== undefined && String(ex[l]).trim() !== '') val = sortearPipe(ex[l]);
+                else {
+                    const cfg = macrosPersonalizadas.find(m => m.letra === l);
+                    if (cfg && cfg.valor.trim()) val = sortearPipe(cfg.valor);
+                }
+                txt = txt.replace(new RegExp(`:${l}(?![a-zA-Z]):?`, 'gi'), val);
+            });
+            return txt.replace(/\{([^{}]+)\}/g, (_, g) => sortearPipe(g)).trim();
+        }
+
+        function testarMacro() {
+            const valid = variaveisMensagem.filter(v => v.trim() !== "");
+            if (!valid.length) return showToast("Escreva uma mensagem antes de simular.", "warning");
+            const msg = valid[Math.floor(Math.random() * valid.length)];
+            const amostra = contatosBase.length ? contatosBase[0] : {
+                name: "Camila Viana",
+                extras: {
+                    a: macrosPersonalizadas[0]?.valor || "Informação A",
+                    b: macrosPersonalizadas[1]?.valor || "Informação B",
+                    c: macrosPersonalizadas[2]?.valor || "Informação C"
+                }
+            };
+            document.getElementById('msg-preview-badge').innerText = `Simulando: ${amostra.name}`;
+            document.getElementById('msg-preview-text').innerText = parseMensagem(msg, amostra);
+            abrirModal('modal-msg');
+        }
+
+        function toggleCoordenadas() {
+            document.getElementById('painel-coord').classList.toggle('hidden', document.getElementById('cfg-click').value !== 'manual');
+        }
+
+        // Processamento de Base (:re + :a, :b, :c)
+        function fmtTel(p) {
+            if (!p) return '---';
+            return p.length === 11 ? `(${p.slice(0, 2)}) ${p.slice(2, 7)}-${p.slice(7)}` : (p.length === 10 ? `(${p.slice(0, 2)}) ${p.slice(2, 6)}-${p.slice(6)}` : p);
+        }
+
+        function limparFone(raw) {
+            let d = String(raw || '').replace(/\D/g, '');
+            if (d.startsWith('0055') && d.length >= 14) d = d.slice(4);
+            else if (d.startsWith('55') && (d.length === 12 || d.length === 13)) d = d.slice(2);
+            if (d.length === 10 && parseInt(d[2], 10) >= 6) d = d.slice(0, 2) + '9' + d.slice(2);
+            return (d.length === 10 || d.length === 11) ? d : '';
+        }
+
+        function extrairCodNome(str) {
+            const w = String(str || '').trim().split(/\s+/).filter(Boolean);
+            if (!w.length) return { code: 'N/A', name: 'Cliente' };
+            if (w.length > 1 && (/\d/.test(w[0]) || /^[A-Z0-9_-]{2,12}$/.test(w[0]))) {
+                return { code: w[0], name: w.slice(1).join(' ') || 'Cliente' };
+            }
+            return { code: 'N/A', name: w.join(' ') };
+        }
+
+        function processarEntradas() {
+            const raw = document.getElementById('paste-area').value;
+            if (!raw.trim()) return showToast("Cole os contatos na caixa primeiro.", "warning");
+            contatosTemp = [];
+            const rxFone = /(?:\+?55[\s-]*)?(?:\(?\d{2}\)?[\s-]*9?[\s-]*\d{4}[\s-]*\d{4})|(?:\b\d{10,13}\b)/g;
+
+            raw.split('\n').forEach(lin => {
+                const s = lin.trim();
+                if (!s) return;
+                if (/[\t;|]/.test(s)) {
+                    const sep = s.includes('\t') ? '\t' : (s.includes(';') ? ';' : '|');
+                    const cols = s.split(sep).map(c => c.trim());
+                    let pIdx = -1, phone = '';
+                    for (let i = 0; i < cols.length; i++) {
+                        const m = cols[i].match(rxFone);
+                        if (m) {
+                            const cand = limparFone(m[m.length - 1]);
+                            if (cand) { pIdx = i; phone = cand; break; }
+                        }
+                    }
+                    if (pIdx !== -1 && phone) {
+                        let code = 'N/A', name = 'Cliente', rest = [];
+                        if (pIdx === 0) { name = cols[1] || 'Cliente'; rest = cols.slice(2); }
+                        else if (pIdx === 1) { const cn = extrairCodNome(cols[0]); code = cn.code; name = cn.name; rest = cols.slice(2); }
+                        else { code = cols[0] || 'N/A'; name = cols.slice(1, pIdx).join(' ') || 'Cliente'; rest = cols.slice(pIdx + 1); }
+                        const extras = {};
+                        rest.forEach((v, idx) => { if (idx < LETRAS.length && v) extras[LETRAS[idx]] = v; });
+                        contatosTemp.push({ name, code, phone, extras, statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
+                        return;
+                    }
+                }
+
+                const m = s.match(rxFone);
+                if (!m) return;
+                const fStr = m[m.length - 1];
+                const phone = limparFone(fStr);
+                if (!phone) return;
+                const pos = s.lastIndexOf(fStr);
+                const { code, name } = extrairCodNome(s.slice(0, pos));
+                const dep = s.slice(pos + fStr.length).trim();
+                const extras = dep ? { a: dep } : {};
+                contatosTemp.push({ name, code, phone, extras, statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
+            });
+
+            if (!contatosTemp.length) return showToast("Nenhum celular válido encontrado.", "error");
+
+            document.getElementById('preview-count').innerText = `${contatosTemp.length} Contatos`;
+            document.getElementById('preview-table-body').innerHTML = contatosTemp.map(c => {
+                const ex = Object.keys(c.extras || {}).map(k => `<span class="bg-blue-50 text-brand-blue border border-blue-200 px-1.5 py-0.5 rounded text-[10px] mr-1">:${k}=${esc(c.extras[k])}</span>`).join('');
+                return `<tr>
+                    <td class="py-2 px-5 font-semibold">${esc(c.name)}</td>
+                    <td class="py-2 px-5 text-gray-500">${c.code !== 'N/A' ? `<span class="bg-gray-100 px-1.5 py-0.5 rounded border mr-1">${esc(c.code)}</span>` : ''}${ex || '-'}</td>
+                    <td class="py-2 px-5 text-right font-mono font-bold">${fmtTel(c.phone)}</td>
+                </tr>`;
+            }).join('');
+            abrirModal('modal-preview');
+        }
+
+        function confirmarImportacao() {
+            let add = 0, dup = 0;
+            contatosTemp.forEach(n => {
+                if (!contatosBase.some(c => c.phone === n.phone)) { contatosBase.push(n); add++; } else dup++;
+            });
+            document.getElementById('paste-area').value = '';
+            fecharModal('modal-preview');
+            salvarEstado();
+            atualizarInterface();
+            showToast(`${add} contatos adicionados (${dup} duplicados ignorados).`, add ? "success" : "warning");
+        }
+
+        function solicitarLimparBase() {
+            if (isCampaignActive) return showToast("Pause os disparos primeiro.", "error");
+            if (!contatosBase.length) return showToast("A fila já está vazia.", "warning");
+            confirmarAcao("Limpar Fila", "Deseja remover todos os contatos da fila atual?", () => {
+                contatosBase = [];
+                currentIndex = 0;
+                salvarEstado();
+                atualizarInterface();
+                document.getElementById('stage-name').innerText = "Aguardando Base";
+                document.getElementById('stage-phone').innerText = "---";
+                document.getElementById('stage-code').classList.add('hidden');
+                showToast("Fila esvaziada.", "success");
+            });
+        }
+
+        function solicitarReiniciarProgresso() {
+            confirmarAcao("Reiniciar Progresso", "Todos os contatos voltarão para Pendente desde o 1º da fila.", () => {
+                contatosBase.forEach(c => { c.statusEnvio = 'Pendente'; c.detalheStatus = 'Aguardando'; c.horario = ''; });
+                currentIndex = 0;
+                salvarEstado();
+                atualizarInterface();
+            });
+        }
+
+        function recolocarFalhas() {
+            if (isCampaignActive) return showToast("Pause os disparos primeiro.", "warning");
+            let n = 0;
+            contatosBase.forEach((c, i) => {
+                if (c.statusEnvio === 'Falha no Envio' || c.statusEnvio === 'Erro ADB') {
+                    c.statusEnvio = 'Pendente';
+                    if (i < currentIndex) currentIndex = i;
+                    n++;
+                }
+            });
+            if (!n) return showToast("Nenhuma falha para reenviar.", "info");
+            salvarEstado();
+            atualizarInterface();
+            showToast(`${n} contato(s) recolocado(s) na fila!`, "success");
+        }
+
+        // Interface e Tabela de Auditoria
+        const ehEnv = s => s === 'Confirmado ✓✓' || s === 'Enviado ✓' || s === 'Aguardando Rede 🕒';
+        const ehFalha = s => s === 'Falha no Envio' || s === 'Erro ADB';
+
+        function setFiltro(f) {
+            filtroAtual = f;
+            ['todos', 'pendente', 'confirmado', 'sem_whats', 'falha'].forEach(k => {
+                document.getElementById(`tab-flt-${k}`).className = (k === f)
+                    ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-brand-blue text-white"
+                    : "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200";
+            });
+            renderTabela();
+        }
+
+        function renderTabela() {
+            const tb = document.getElementById('audit-table-body');
+            if (!contatosBase.length) {
+                tb.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Fila vazia. Cole os contatos à esquerda.</td></tr>`;
+                return;
+            }
+            const lista = contatosBase.map((c, idx) => ({ ...c, idx })).filter(c => {
+                if (filtroAtual === 'pendente') return c.statusEnvio === 'Pendente';
+                if (filtroAtual === 'confirmado') return ehEnv(c.statusEnvio);
+                if (filtroAtual === 'sem_whats') return c.statusEnvio === 'Sem WhatsApp';
+                if (filtroAtual === 'falha') return ehFalha(c.statusEnvio);
+                return true;
+            });
+            if (!lista.length) {
+                tb.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-400">Nenhum contato neste filtro.</td></tr>`;
+                return;
+            }
+            tb.innerHTML = lista.slice(0, 250).map(c => {
+                let cor = "bg-gray-100 text-gray-600 border-gray-200";
+                if (ehEnv(c.statusEnvio)) cor = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                if (c.statusEnvio === 'Sem WhatsApp') cor = "bg-amber-50 text-amber-800 border-amber-200";
+                if (ehFalha(c.statusEnvio)) cor = "bg-red-50 text-red-700 border-red-200";
+                const ex = Object.keys(c.extras || {}).map(k => `:${k}=${esc(c.extras[k])}`).join(' ');
+                return `<tr class="${isCampaignActive && c.idx === currentIndex ? 'bg-blue-50/60' : ''}">
+                    <td class="py-2 px-4 font-bold text-gray-400">${c.idx + 1}</td>
+                    <td class="py-2 px-4"><div class="font-bold text-brand-dark">${esc(c.name)}</div><div class="text-[10px] text-gray-400">${c.code !== 'N/A' ? esc(c.code) + ' ' : ''}${ex}</div></td>
+                    <td class="py-2 px-4 font-mono font-semibold">${fmtTel(c.phone)}</td>
+                    <td class="py-2 px-4"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ${cor}" title="${esc(c.detalheStatus)}">${esc(c.statusEnvio)}</span> <span class="text-[10px] text-gray-400">${esc(c.horario)}</span></td>
+                    <td class="py-2 px-4 text-right">
+                        ${c.statusEnvio === 'Pendente'
+                            ? `<button onclick="contatosBase[${c.idx}].statusEnvio='Pulado'; salvarEstado(); atualizarInterface();" class="text-[10px] text-gray-500 hover:text-red-600 font-semibold">Pular</button>`
+                            : `<button onclick="contatosBase[${c.idx}].statusEnvio='Pendente'; if(${c.idx}<currentIndex)currentIndex=${c.idx}; salvarEstado(); atualizarInterface();" class="text-[10px] text-brand-blue hover:underline font-semibold">Reenviar</button>`}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function atualizarInterface() {
+            const tot = contatosBase.length;
+            const pend = contatosBase.filter(c => c.statusEnvio === 'Pendente').length;
+            const conf = contatosBase.filter(c => ehEnv(c.statusEnvio)).length;
+            const semW = contatosBase.filter(c => c.statusEnvio === 'Sem WhatsApp').length;
+            const fal = contatosBase.filter(c => ehFalha(c.statusEnvio)).length;
+            const concl = tot - pend;
+
+            document.getElementById('stat-pendentes').innerText = pend;
+            document.getElementById('stat-confirmados').innerText = conf;
+            document.getElementById('stat-sem-whats').innerText = semW;
+            document.getElementById('stat-falhas').innerText = fal;
+
+            const pct = tot ? Math.round((concl / tot) * 100) : 0;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text-right').innerText = `${pct}% (${concl}/${tot})`;
+
+            if (!pend) document.getElementById('stat-eta').innerText = "00h 00m";
+            else {
+                const min = parseInt(document.getElementById('cfg-delay-min').value, 10) || 8;
+                const max = parseInt(document.getElementById('cfg-delay-max').value, 10) || 21;
+                const seg = Math.ceil(pend * (((min + max) / 2) + 7));
+                document.getElementById('stat-eta').innerText = `${String(Math.floor(seg / 3600)).padStart(2, '0')}h ${String(Math.max(1, Math.floor((seg % 3600) / 60))).padStart(2, '0')}m`;
+            }
+
+            const btnS = document.getElementById('btn-start');
+            const pronto = (modoOperacao === 'bridge') || (modoOperacao === 'adb' && isAdbReady);
+            btnS.disabled = !(pend > 0 && pronto && !isCampaignActive);
+
+            const banner = document.getElementById('paused-banner');
+            if (!isCampaignActive && concl > 0 && pend > 0) {
+                const pIdx = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
+                document.getElementById('btn-start-text').innerText = `CONTINUAR DISPAROS (DO #${pIdx + 1})`;
+                document.getElementById('btn-start-icon').className = "fa-solid fa-play";
+                banner.classList.remove('hidden');
+                banner.classList.add('flex');
+                document.getElementById('paused-banner-detail').innerText = `${concl} de ${tot} concluídos. Próximo: ${contatosBase[pIdx].name}.`;
+            } else {
+                document.getElementById('btn-start-text').innerText = "INICIAR DISPAROS";
+                document.getElementById('btn-start-icon').className = "fa-solid fa-paper-plane";
+                banner.classList.add('hidden');
+                banner.classList.remove('flex');
+            }
+            renderTabela();
+        }
+
+        function setFeedback(icon, text, pulse = false, color = 'text-brand-blue', bg = 'bg-blue-50') {
+            const b = document.getElementById('action-feedback');
+            b.classList.remove('hidden');
+            b.classList.add('flex');
+            document.getElementById('action-icon-box').className = `w-16 h-16 rounded-full ${bg} flex items-center justify-center mb-2.5 ${pulse ? 'sending-pulse' : ''}`;
+            document.getElementById('action-icon').className = `fa-solid ${icon} text-2xl ${color}`;
+            document.getElementById('action-text').innerText = text;
+        }
+
+        // Campanha: Iniciar, Pausar e Continuar
+        function iniciarOuContinuar() {
+            if (modoOperacao === 'adb' && !isAdbReady) return showToast("Conecte o celular via USB primeiro.", "error");
+            if (!variaveisMensagem.some(v => v.trim())) return showToast("Escreva ao menos uma mensagem.", "error");
+            const prox = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
+            if (prox === -1) return showToast("Nenhum contato pendente.", "warning");
+
+            currentIndex = prox;
+            isCampaignActive = true;
+            document.getElementById('btn-start').classList.add('hidden');
+            const bp = document.getElementById('btn-pause');
+            bp.classList.remove('hidden');
+            bp.classList.add('flex');
+            salvarEstado();
+            atualizarInterface();
+            executarLoopFila();
+        }
+
+        function pausarCampanha(aviso) {
+            isCampaignActive = false;
+            if (iphoneResolver) { const r = iphoneResolver; iphoneResolver = null; r(null); }
+            document.getElementById('bridge-panel').classList.add('hidden');
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-pause').classList.remove('flex');
+            document.getElementById('btn-start').classList.remove('hidden');
+            document.getElementById('stage-status').innerText = "CAMPANHA PAUSADA";
+            setFeedback('fa-pause', 'Pausado • Posição Salva', false, 'text-amber-600', 'bg-amber-100');
+            salvarEstado();
+            atualizarInterface();
+            if (aviso) showToast(aviso, "warning");
+        }
+
+        async function executarLoopFila() {
+            if (!isCampaignActive || isProcessingCore) return;
+            isProcessingCore = true;
+
+            while (currentIndex < contatosBase.length && contatosBase[currentIndex].statusEnvio !== 'Pendente') currentIndex++;
+
+            if (currentIndex >= contatosBase.length) {
+                isCampaignActive = false;
+                isProcessingCore = false;
+                document.getElementById('btn-pause').classList.add('hidden');
+                document.getElementById('btn-pause').classList.remove('flex');
+                document.getElementById('btn-start').classList.remove('hidden');
+                document.getElementById('stage-status').innerText = "OPERAÇÃO CONCLUÍDA";
+                document.getElementById('stage-name').innerText = "Fila Finalizada!";
+                setFeedback('fa-flag-checkered', 'Fila Concluída!', false, 'text-emerald-600', 'bg-emerald-100');
+                salvarEstado();
+                atualizarInterface();
+                showToast("Todos os contatos foram processados!", "success");
+                return;
+            }
+
+            const c = contatosBase[currentIndex];
+            document.getElementById('stage-status').innerText = `DISPARANDO • #${currentIndex + 1} DE ${contatosBase.length}`;
+            document.getElementById('stage-name').innerText = c.name;
+            document.getElementById('stage-phone').innerText = fmtTel(c.phone);
+            const stCode = document.getElementById('stage-code');
+            if (c.code && c.code !== 'N/A') { stCode.innerText = `CÓDIGO: ${c.code}`; stCode.classList.remove('hidden'); }
+            else stCode.classList.add('hidden');
+            renderTabela();
+
+            try {
+                const valid = variaveisMensagem.filter(v => v.trim());
+                const msg = parseMensagem(valid[Math.floor(Math.random() * valid.length)], c);
+
+                const res = (modoOperacao === 'bridge')
+                    ? await dispararModoIphone(c, msg)
+                    : await dispararVerificadoADB(c, msg);
+
+                if (!res || !isCampaignActive) {
+                    isProcessingCore = false;
+                    salvarEstado();
+                    atualizarInterface();
+                    return;
+                }
+
+                c.statusEnvio = res.status;
+                c.detalheStatus = res.detalhe;
+                c.horario = hora();
+                enviadosLote++;
+                currentIndex++;
+                salvarEstado();
+                atualizarInterface();
+
+                if (!isCampaignActive || !contatosBase.slice(currentIndex).some(x => x.statusEnvio === 'Pendente')) {
+                    isProcessingCore = false;
+                    if (isCampaignActive) executarLoopFila();
+                    return;
+                }
+
+                const loteMax = parseInt(document.getElementById('cfg-batch-size').value, 10) || 0;
+                let pausa = rnd(parseInt(document.getElementById('cfg-delay-min').value, 10) || 8, parseInt(document.getElementById('cfg-delay-max').value, 10) || 21);
+                if (loteMax > 0 && enviadosLote >= loteMax) {
+                    enviadosLote = 0;
+                    pausa = rnd(45, 65);
+                    showToast(`Pausa preventiva de lote (${pausa}s)...`, "info");
+                }
+
+                for (let s = pausa; s > 0; s--) {
+                    if (!isCampaignActive) break;
+                    setFeedback('fa-hourglass-half', `Aguardando: ${s}s`, false, 'text-gray-600', 'bg-gray-100');
+                    if (modoOperacao === 'adb' && isAdbReady && s % 9 === 0) acordarAparelho();
+                    await sleep(1000);
+                }
+                isProcessingCore = false;
+                if (isCampaignActive) executarLoopFila();
+            } catch (e) {
+                if (!isCampaignActive || (modoOperacao === 'adb' && !isAdbReady)) {
+                    isProcessingCore = false;
+                    return;
+                }
+                c.statusEnvio = 'Erro ADB';
+                c.detalheStatus = e.message || 'Erro técnico';
+                c.horario = hora();
+                currentIndex++;
+                salvarEstado();
+                atualizarInterface();
+                isProcessingCore = false;
+                if (isCampaignActive) executarLoopFila();
+            }
+        }
+
+        // Modo iPhone
+        function abrirUrlExterna(url) {
+            ultimoUrlIphone = url;
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+        function reabrirConversaIphone() { if (ultimoUrlIphone) abrirUrlExterna(ultimoUrlIphone); }
+        function dispararModoIphone(c, msg) {
+            return new Promise(resolve => {
+                iphoneResolver = resolve;
+                setFeedback('fa-paper-plane', 'Confirme o Envio no Painel Abaixo', true);
+                document.getElementById('bridge-panel').classList.remove('hidden');
+                abrirUrlExterna(`whatsapp://send?phone=55${c.phone}&text=${encodeURIComponent(msg)}`);
+            });
+        }
+        function confirmarModoIphone(status, detalhe) {
+            if (!iphoneResolver) return;
+            document.getElementById('bridge-panel').classList.add('hidden');
+            const r = iphoneResolver;
+            iphoneResolver = null;
+            r({ status, detalhe });
+        }
+
+        // Disparo e Auditoria Real via ADB (Samsung 2010–2026, Xiaomi e demais Androids)
+        async function acordarAparelho() {
+            if (!isAdbReady) return;
+            if (deviceInfo.sdk >= 20) await adbShell("input keyevent 224", 2500);
+            else {
+                const st = await adbShell("dumpsys power | grep -i 'mPowerState\\|mWakefulness'", 2500);
+                if (/sleep|off|0/i.test(st) && !/awake/i.test(st)) await adbShell("input keyevent 26", 2000);
+            }
+        }
+
+        async function lerXmlTela() {
+            if (deviceInfo.sdk < 16) return '';
+            const p = deviceInfo.xmlPath;
+            const cmp = deviceInfo.sdk >= 24 ? '--compressed ' : '';
+            let xml = await adbShell(`uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 6500);
+            if (xml && xml.includes('<hierarchy')) return xml;
+            await sleep(400);
+            return await adbShell(`uiautomator dump /sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 6500);
+        }
+
+        function ehDialogoSemWhats(xml) {
+            if (!xml) return false;
+            return [
+                /n[aã]o est[aá] no whatsapp/i,
+                /n[uú]mero de telefone compartilhado.*inv[aá]lido/i,
+                /convidar para o whatsapp/i,
+                /isn't on whatsapp/i,
+                /not on whatsapp/i,
+                /phone number shared via url is invalid/i,
+                /invite to whatsapp/i
+            ].some(rx => rx.test(xml));
+        }
+
+        function acharBotaoEnviar(xml) {
+            if (!xml) return null;
+            const nodes = xml.match(/<node\b[^>]*>/gi) || [];
+            for (const n of nodes) {
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(n) || /content-desc="(?:Enviar|Send)"/i.test(n)) {
+                    const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+                    if (b) return { x: Math.round((+b[1] + +b[3]) / 2), y: Math.round((+b[2] + +b[4]) / 2) };
+                }
+            }
+            return null;
+        }
+
+        function auditarSaidaXml(xml) {
+            if (!xml) return deviceInfo.sdk < 16
+                ? { ok: true, status: 'Enviado ✓', detalhe: 'Modo Android legado' }
+                : { ok: false, status: 'Falha no Envio', detalhe: 'Leitura da tela indisponível' };
+
+            const btnSend = /resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(xml) || /content-desc="(?:Enviar|Send)"/i.test(xml);
+            const btnVoice = /voice_note_btn|content-desc="(?:Mensagem de voz|Voice message)"/i.test(xml);
+            if (btnSend && !btnVoice) return { ok: false, status: 'Falha no Envio', detalhe: 'Texto permaneceu no campo sem sair' };
+            if (/content-desc="[^"]*(?:Lida|Read|Entregue|Delivered)[^"]*"/i.test(xml)) return { ok: true, status: 'Confirmado ✓✓', detalhe: 'Entrega confirmada' };
+            if (/content-desc="[^"]*(?:Aguardando|Pending)[^"]*"/i.test(xml)) return { ok: true, status: 'Aguardando Rede 🕒', detalhe: 'Aguardando rede do aparelho' };
+            return { ok: true, status: 'Enviado ✓', detalhe: 'Disparo verificado na conversa' };
+        }
+
+        async function dispararVerificadoADB(contato, msg) {
+            const sess = adbSessionId;
+            const pkg = document.getElementById('cfg-app').value;
+            const click = document.getElementById('cfg-click').value;
+            const enc = encodeURIComponent(msg).replace(/'/g, "%27").replace(/"/g, "%22").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/!/g, "%21").replace(/\*/g, "%2A");
+            const url = `whatsapp://send?phone=55${contato.phone}&text=${enc}`;
+
+            setFeedback('fa-mobile-screen', 'Acordando Aparelho...', true, 'text-amber-600', 'bg-amber-100');
+            await acordarAparelho();
+            await adbShell("input keyevent 82", 2000);
+            await sleep(250);
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            setFeedback('fa-whatsapp', 'Abrindo Conversa...', true, 'text-brand-blue', 'bg-blue-100');
+            const stOut = await adbShell(`am start -a android.intent.action.VIEW -p ${pkg} -d '${url}'`, 6000);
+            if (/Unknown option: -p/i.test(stOut)) await adbShell(`am start -a android.intent.action.VIEW -d '${url}'`, 6000);
+
+            await sleep(3300);
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            setFeedback('fa-magnifying-glass', 'Verificando Número...', true, 'text-indigo-600', 'bg-indigo-50');
+            let xml1 = await lerXmlTela();
+            if (/pesquisando|iniciando conversa|carregando|loading/i.test(xml1)) {
+                await sleep(1700);
+                xml1 = await lerXmlTela();
+            }
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            if (ehDialogoSemWhats(xml1)) {
+                await adbShell("input keyevent 4", 2000);
+                await adbShell("input keyevent 3", 2000);
+                return { status: 'Sem WhatsApp', detalhe: 'Número não possui WhatsApp ativo' };
+            }
+
+            setFeedback('fa-paper-plane', 'Acionando Envio...', true, 'text-white', 'bg-brand-blue');
+            if (click === 'smart') {
+                const pt = acharBotaoEnviar(xml1);
+                if (pt) await adbShell(`input tap ${pt.x} ${pt.y}`, 2500);
+                else await adbShell("input keyevent 66", 2500);
+            } else if (click === 'auto') {
+                await adbShell("input keyevent 66", 2500);
+            } else {
+                await adbShell(`input tap ${document.getElementById('cfg-tap-x').value || 980} ${document.getElementById('cfg-tap-y').value || 2100}`, 2500);
+            }
+
+            await sleep(1500);
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            setFeedback('fa-check-double', 'Confirmando Entrega...', true, 'text-emerald-600', 'bg-emerald-50');
+            const xml2 = await lerXmlTela();
+            if (ehDialogoSemWhats(xml2)) {
+                await adbShell("input keyevent 4", 2000);
+                await adbShell("input keyevent 3", 2000);
+                return { status: 'Sem WhatsApp', detalhe: 'Número recusado pelo WhatsApp' };
+            }
+
+            let res = auditarSaidaXml(xml2);
+            if (!res.ok && xml2) {
+                const pt2 = acharBotaoEnviar(xml2);
+                if (pt2) {
+                    await adbShell(`input tap ${pt2.x} ${pt2.y}`, 2500);
+                    await sleep(1300);
+                    res = auditarSaidaXml(await lerXmlTela());
+                }
+            }
+            await adbShell("input keyevent 3", 2000);
+            return { status: res.status, detalhe: res.detalhe };
+        }
+
+        async function detectarCoordenadasBotao() {
+            if (!isAdbReady) return showToast("Conecte o USB antes.", "warning");
+            const pt = acharBotaoEnviar(await lerXmlTela());
+            if (pt) {
+                document.getElementById('cfg-tap-x').value = pt.x;
+                document.getElementById('cfg-tap-y').value = pt.y;
+                salvarEstado();
+                showToast(`Capturado: X=${pt.x}, Y=${pt.y}`, "success");
+            } else showToast("Abra uma conversa com texto digitado no celular e tente novamente.", "warning");
+        }
+
+        async function testarToque() {
+            if (!isAdbReady) return showToast("Conecte o USB antes.", "warning");
+            await acordarAparelho();
+            await adbShell(`input tap ${document.getElementById('cfg-tap-x').value} ${document.getElementById('cfg-tap-y').value}`, 2500);
+        }
+
+        // =====================================================================
+        // MOTOR WEBUSB ADB SERIALIZADO (BUFFER CONTÍNUO ANTI-QUEDA GITHUB PAGES)
+        // =====================================================================
+        function setBotaoConectarStatus(texto, desabilitado = false) {
+            const btn = document.getElementById('btn-conectar');
+            const lbl = document.getElementById('btn-conectar-label');
+            if (lbl) lbl.innerText = texto;
+            if (btn) btn.disabled = desabilitado;
+        }
+
+        function entregarPacoteFila(pkt) {
+            if (packetWaiters.length > 0) {
+                const w = packetWaiters.shift();
+                clearTimeout(w.timer);
+                w.resolve(pkt);
+            }
+        }
+
+        function limparFilaPacotes() {
+            usbByteBuffer = new Uint8Array(0);
+            while (packetWaiters.length > 0) {
+                const w = packetWaiters.shift();
+                clearTimeout(w.timer);
+                w.resolve(null);
+            }
+        }
+
+        function proximoPacote(timeoutMs = 10000) {
+            return new Promise(resolve => {
+                const w = {
+                    resolve,
+                    timer: setTimeout(() => {
+                        const i = packetWaiters.indexOf(w);
+                        if (i !== -1) packetWaiters.splice(i, 1);
+                        resolve({ timeout: true });
+                    }, timeoutMs)
+                };
+                packetWaiters.push(w);
+            });
+        }
+
+        function anexarBytesUSB(novo) {
+            if (!novo || !novo.byteLength) return;
+            if (usbByteBuffer.length === 0) {
+                usbByteBuffer = new Uint8Array(novo);
+                return;
+            }
+            const comb = new Uint8Array(usbByteBuffer.length + novo.byteLength);
+            comb.set(usbByteBuffer, 0);
+            comb.set(novo, usbByteBuffer.length);
+            usbByteBuffer = comb;
+        }
+
+        async function lerBytesExatosUSB(qtd, sessId) {
+            // Múltiplo exato de 512 (USB 2.0) e 1024 (USB 3.x) evita erro Babble no Windows/Chrome
+            const blocoLeitura = Math.max(16384, epInMaxPkt * 16);
+            while (usbByteBuffer.length < qtd) {
+                if (sessId !== adbSessionId || !usbDevice || epIn === null) throw new Error("USB encerrado");
+                const res = await usbDevice.transferIn(epIn, blocoLeitura);
+                if (sessId !== adbSessionId) throw new Error("USB encerrado");
+                if (res.status === 'stall' && usbDevice) {
+                    await usbDevice.clearHalt('in', epIn).catch(() => {});
+                    continue;
+                }
+                if (res.data && res.data.byteLength > 0) {
+                    anexarBytesUSB(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
+                }
+            }
+            const fatia = usbByteBuffer.slice(0, qtd);
+            usbByteBuffer = usbByteBuffer.slice(qtd);
+            return fatia;
+        }
+
+        async function iniciarLeitorUnicoUSB(sessId) {
+            while (sessId === adbSessionId && usbDevice && epIn !== null) {
+                try {
+                    const hdrBytes = await lerBytesExatosUSB(24, sessId);
+                    if (sessId !== adbSessionId) break;
+
+                    const v = new DataView(hdrBytes.buffer, hdrBytes.byteOffset, 24);
+                    const cmd = v.getUint32(0, true);
+                    const arg0 = v.getUint32(4, true);
+                    const arg1 = v.getUint32(8, true);
+                    const len = v.getUint32(12, true);
+                    const magic = v.getUint32(20, true);
+
+                    // Valida integridade do cabeçalho ADB
+                    if (((cmd ^ 0xffffffff) >>> 0) !== magic || len > 1048576) {
+                        usbByteBuffer = new Uint8Array(0);
+                        continue;
+                    }
+
+                    let data = new Uint8Array(0);
+                    if (len > 0) {
+                        data = await lerBytesExatosUSB(len, sessId);
+                    }
+                    entregarPacoteFila({ cmd, arg0, arg1, data });
+                } catch (_) {
+                    if (sessId === adbSessionId) {
+                        encerrarConexaoUSB("Conexão USB perdida! Sessão anulada com segurança.", true);
+                    }
+                    break;
+                }
+            }
+        }
+
+        function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
+            usbWriteQueue = usbWriteQueue.catch(() => {}).then(async () => {
+                if (!usbDevice || epOut === null) throw new Error("USB desconectado");
+                const hdr = new ArrayBuffer(24);
+                const v = new DataView(hdr);
+                let sum = 0;
+                for (let i = 0; i < data.length; i++) sum = (sum + data[i]) >>> 0;
+                v.setUint32(0, cmd, true);
+                v.setUint32(4, arg0, true);
+                v.setUint32(8, arg1, true);
+                v.setUint32(12, data.length, true);
+                v.setUint32(16, sum, true);
+                v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
+
+                await usbDevice.transferOut(epOut, new Uint8Array(hdr));
+                if (data.length > 0) {
+                    await usbDevice.transferOut(epOut, data);
+                    if (epOutMaxPkt > 0 && data.length % epOutMaxPkt === 0) {
+                        await usbDevice.transferOut(epOut, new Uint8Array(0)).catch(() => {});
+                    }
+                }
+            });
+            return usbWriteQueue;
+        }
+
+        async function encerrarConexaoUSB(motivo, arrancado) {
+            adbSessionId++;
+            isAdbReady = false;
+            limparFilaPacotes();
+            usbWriteQueue = Promise.resolve();
+            setBotaoConectarStatus("Conectar USB", false);
+
+            if (isCampaignActive && modoOperacao === 'adb') pausarCampanha(motivo);
+            else if (motivo) showToast(motivo, arrancado ? "warning" : "info");
+
+            isProcessingCore = false;
+            const dev = usbDevice;
+            const intf = claimedIntf;
+            usbDevice = null;
+            epIn = null;
+            epOut = null;
+            claimedIntf = null;
+
+            if (dev) {
+                try {
+                    if (!arrancado && intf !== null) await dev.releaseInterface(intf).catch(() => {});
+                    if (dev.opened) await dev.close().catch(() => {});
+                } catch (_) {}
+            }
+            document.getElementById('device-alert-bar').classList.add('hidden');
+            aplicarVisualModo();
+            atualizarInterface();
+        }
+
+        function b64UrlBytes(s) {
+            let b = s.replace(/-/g, '+').replace(/_/g, '/');
+            while (b.length % 4) b += '=';
+            const bin = atob(b);
+            const u = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+            return u;
+        }
+        function toBig(u) { let r = 0n; for (let i = 0; i < u.length; i++) r = (r << 8n) | BigInt(u[i]); return r; }
+        function modPow(b, e, m) {
+            let r = 1n; b %= m;
+            while (e > 0n) { if (e & 1n) r = (r * b) % m; e >>= 1n; b = (b * b) % m; }
+            return r;
+        }
+
+        async function obterChaveRSA() {
+            const s = getStore(RSA_KEY_STORE);
+            if (s) { try { const j = JSON.parse(s); if (j.n && j.d) return j; } catch (_) {} }
+            const kp = await crypto.subtle.generateKey(
+                { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-1" },
+                true, ["sign", "verify"]
+            );
+            const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+            setStore(RSA_KEY_STORE, JSON.stringify(jwk));
+            return jwk;
+        }
+
+        function assinarTokenADB(jwk, token) {
+            const prefix = new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
+            const k = 256, psLen = k - 3 - prefix.length - token.length;
+            const em = new Uint8Array(k);
+            em[0] = 0; em[1] = 1;
+            for (let i = 0; i < psLen; i++) em[2 + i] = 0xff;
+            em[2 + psLen] = 0;
+            em.set(prefix, 3 + psLen);
+            em.set(token, 3 + psLen + prefix.length);
+
+            let sig = modPow(toBig(em), toBig(b64UrlBytes(jwk.d)), toBig(b64UrlBytes(jwk.n)));
+            const out = new Uint8Array(k);
+            for (let i = k - 1; i >= 0; i--) { out[i] = Number(sig & 0xffn); sig >>= 8n; }
+            return out;
+        }
+
+        function montarPubKeyADB(jwk) {
+            const n = toBig(b64UrlBytes(jwk.n));
+            const r32 = 1n << 32n, n0 = n % r32;
+            let inv = 1n;
+            for (let i = 0; i < 6; i++) inv = (inv * (2n - n0 * inv)) % r32;
+            if (inv < 0n) inv += r32;
+
+            const buf = new ArrayBuffer(524), v = new DataView(buf), bytes = new Uint8Array(buf);
+            v.setUint32(0, 64, true);
+            v.setUint32(4, Number((r32 - inv) % r32), true);
+            let tn = n;
+            for (let i = 0; i < 256; i++) { bytes[8 + i] = Number(tn & 0xffn); tn >>= 8n; }
+            let rr = ((1n << 2048n) * (1n << 2048n)) % n;
+            for (let i = 0; i < 256; i++) { bytes[264 + i] = Number(rr & 0xffn); rr >>= 8n; }
+            v.setUint32(520, 65537, true);
+
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return new TextEncoder().encode(btoa(bin) + " DisparaAI@GitHub\0");
+        }
+
+        async function conectarUSB() {
+            if (!('usb' in navigator)) {
+                return showToast("Use o navegador Google Chrome ou Edge no computador.", "error");
+            }
+
+            await encerrarConexaoUSB('', false);
+            const mySess = adbSessionId;
+
+            try {
+                // Aceita Samsung (2010 a 2026), Xiaomi/Redmi/POCO, Motorola e todos os Androids com ADB
+                const dev = await navigator.usb.requestDevice({
+                    filters: [
+                        { classCode: 255, subclassCode: 66, protocolCode: 1 },
+                        { classCode: 255, subclassCode: 66 }
+                    ]
+                });
+
+                setBotaoConectarStatus("Conectando...", true);
+                usbDevice = dev;
+                await usbDevice.open();
+
+                let cfgVal = null, intfNum = null, altMatch = null;
+                for (const cfg of usbDevice.configurations) {
+                    for (const intf of cfg.interfaces) {
+                        for (const alt of intf.alternates) {
+                            if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && (alt.interfaceProtocol === 1 || alt.endpoints.length >= 2)) {
+                                const hasIn = alt.endpoints.some(e => e.direction === 'in');
+                                const hasOut = alt.endpoints.some(e => e.direction === 'out');
+                                if (hasIn && hasOut) {
+                                    cfgVal = cfg.configurationValue;
+                                    intfNum = intf.interfaceNumber;
+                                    altMatch = alt;
+                                    if (alt.interfaceProtocol === 1) break;
+                                }
+                            }
+                        }
+                        if (altMatch && altMatch.interfaceProtocol === 1) break;
+                    }
+                    if (altMatch && altMatch.interfaceProtocol === 1) break;
+                }
+
+                if (!altMatch) throw new Error("Ative a Depuração USB nas Opções do Desenvolvedor do celular.");
+
+                if (!usbDevice.configuration || usbDevice.configuration.configurationValue !== cfgVal) {
+                    await usbDevice.selectConfiguration(cfgVal);
+                }
+                await usbDevice.claimInterface(intfNum);
+                claimedIntf = intfNum;
+
+                if (altMatch.alternateSetting !== 0) {
+                    await usbDevice.selectAlternateInterface(intfNum, altMatch.alternateSetting).catch(() => {});
+                }
+
+                const inE = altMatch.endpoints.find(e => e.direction === 'in');
+                const outE = altMatch.endpoints.find(e => e.direction === 'out');
+                epIn = inE.endpointNumber;
+                epOut = outE.endpointNumber;
+                epInMaxPkt = inE.packetSize || 512;
+                epOutMaxPkt = outE.packetSize || 512;
+
+                await usbDevice.clearHalt('in', epIn).catch(() => {});
+                await usbDevice.clearHalt('out', epOut).catch(() => {});
+
+                // Inicia leitor contínuo sem concorrência
+                iniciarLeitorUnicoUSB(mySess);
+
+                await enviarPacoteADB(0x4E584E43, 0x01000000, 65536, new TextEncoder().encode("host::DisparaAI\0"));
+                const jwk = await obterChaveRSA();
+
+                let r1 = await proximoPacote(8000);
+                if (!r1 || r1.timeout) throw new Error("Celular não respondeu. Troque o modo USB do celular para Transferência de Arquivos (MTP) e reconecte.");
+
+                if (r1.cmd === 0x4E584E43) {
+                    isAdbReady = true;
+                } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
+                    await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
+                    const r2 = await proximoPacote(6000);
+                    if (r2 && r2.cmd === 0x4E584E43) {
+                        isAdbReady = true;
+                    } else {
+                        setBotaoConectarStatus("Autorize no Celular...", true);
+                        await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
+                        showToast("Olhe a tela do celular: marque 'Sempre permitir' e toque em Permitir!", "warning");
+                        for (let t = 0; t < 6; t++) {
+                            if (mySess !== adbSessionId) return;
+                            const rw = await proximoPacote(10000);
+                            if (rw && rw.cmd === 0x4E584E43) { isAdbReady = true; break; }
+                        }
+                    }
+                }
+
+                if (!isAdbReady) throw new Error("Autorização não confirmada na tela do celular.");
+
+                const info = await adbShell("getprop ro.product.brand; echo '|'; getprop ro.product.model; echo '|'; getprop ro.build.version.release; echo '|'; getprop ro.build.version.sdk", 4000);
+                const p = (info || '').split('|').map(s => s.trim());
+                deviceInfo.brand = p[0] ? (p[0][0].toUpperCase() + p[0].slice(1)) : (usbDevice.manufacturerName || 'Android');
+                deviceInfo.model = p[1] || usbDevice.productName || '';
+                deviceInfo.release = p[2] || '?';
+                deviceInfo.sdk = parseInt(p[3], 10) || 30;
+                deviceInfo.xmlPath = deviceInfo.sdk >= 21 ? '/data/local/tmp/ui_dump.xml' : '/sdcard/ui_dump.xml';
+
+                document.getElementById('usb-device-name').innerText = `${deviceInfo.brand} ${deviceInfo.model}`.trim();
+                document.getElementById('usb-device-sub').innerText = `Android ${deviceInfo.release} • Ativo`;
+
+                await adbShell("settings put global stay_on_while_plugged_in 7", 2000);
+                await adbShell("svc power stayon usb", 2000);
+                await acordarAparelho();
+
+                const chk = await adbShell("input keyevent 0 2>&1", 2500);
+                const alBar = document.getElementById('device-alert-bar');
+                if (/SecurityException|INJECT_EVENTS/i.test(chk)) {
+                    alBar.classList.remove('hidden');
+                    alBar.classList.add('flex');
+                    document.getElementById('device-alert-text').innerHTML = /xiaomi|redmi|poco/i.test(deviceInfo.brand)
+                        ? `<b>Xiaomi detectado:</b> Ative <b>"Depuração USB (Configurações de segurança)"</b> em Opções do Desenvolvedor para liberar o clique automático!`
+                        : `<b>Permissão bloqueada (${esc(deviceInfo.brand)}):</b> Desative o <b>Bloqueador Automático</b> em Segurança e Privacidade.`;
+                } else {
+                    alBar.classList.add('hidden');
+                }
+
+                setBotaoConectarStatus("Conectar USB", false);
+                aplicarVisualModo();
+                atualizarInterface();
+                showToast(`Conectado com sucesso: ${deviceInfo.brand} ${deviceInfo.model}!`, "success");
+
+            } catch (err) {
+                const m = String(err && err.message ? err.message : err);
+                await encerrarConexaoUSB('', false);
+                if (/permissions policy|disallowed|SecurityError/i.test(m) && window.self !== window.top) {
+                    const bar = document.getElementById('iframe-usb-warning');
+                    bar.classList.remove('hidden');
+                    bar.classList.add('flex');
+                    showToast("Baixe o index.html e abra pelo link do seu GitHub Pages para liberar a porta USB!", "error");
+                } else if (/Access denied|claimed|Unable to claim/i.test(m)) {
+                    showToast("Outra aba (como o disparador antigo) ou programa está usando o celular! Feche a outra aba e clique em Conectar USB.", "error");
+                } else if (!/No device selected/i.test(m)) {
+                    showToast("Erro USB: " + m, "error");
+                }
+            }
+        }
+
+        async function adbShell(cmd, timeoutMs = 6000) {
+            if (!isAdbReady || !usbDevice) return '';
+            const mySess = adbSessionId;
+            const myId = localStreamId++;
+            const dec = new TextDecoder();
+            let out = '';
+
+            try {
+                await enviarPacoteADB(0x4E45504F, myId, 0, new TextEncoder().encode("shell:" + cmd + "\0"));
+                const t0 = Date.now();
+                while (Date.now() - t0 < timeoutMs && mySess === adbSessionId && isAdbReady) {
+                    const pkt = await proximoPacote(Math.min(3000, timeoutMs));
+                    if (!pkt || pkt.timeout) break;
+                    if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
+                        if (pkt.data && pkt.data.byteLength) out += dec.decode(pkt.data, { stream: true });
+                        await enviarPacoteADB(0x59414B4F, myId, pkt.arg0);
+                    } else if (pkt.cmd === 0x45534C43 && pkt.arg1 === myId) {
+                        await enviarPacoteADB(0x45534C43, myId, pkt.arg0);
+                        break;
+                    } else if (pkt.cmd === 0x45534C43) {
+                        await enviarPacoteADB(0x45534C43, pkt.arg1, pkt.arg0).catch(() => {});
+                    }
+                }
+                out += dec.decode();
+                return out;
+            } catch (_) {
+                return out;
+            }
+        }
+
+        function exportarCSV() {
+            if (!contatosBase.length) return showToast("Fila vazia.", "warning");
+            let csv = "\uFEFFCodigo;Nome;Telefone;Status_Real;Detalhe;Horario\n";
+            contatosBase.forEach(c => {
+                csv += `"${(c.code || '').replace(/"/g, '""')}";"${(c.name || '').replace(/"/g, '""')}";"${c.phone}";"${c.statusEnvio}";"${(c.detalheStatus || '').replace(/"/g, '""')}";"${c.horario || ''}"\n`;
+            });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            a.download = `Relatorio_DisparaAI_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+    </script>
+</body>
+</html>
