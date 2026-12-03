@@ -1121,38 +1121,16 @@
         }
 
         // Modo iPhone
-        function abrirUrlExterna(url) {
-            ultimoUrlIphone = url;
-            const a = document.createElement('a');
-            a.href = url;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-        }
-        function reabrirConversaIphone() { if (ultimoUrlIphone) abrirUrlExterna(ultimoUrlIphone); }
-        function dispararModoIphone(c, msg) {
-            return new Promise(resolve => {
-                iphoneResolver = resolve;
-                setFeedback('fa-paper-plane', 'Confirme o Envio no Painel Abaixo', true);
-                document.getElementById('bridge-panel').classList.remove('hidden');
-                abrirUrlExterna(`whatsapp://send?phone=55${c.phone}&text=${encodeURIComponent(msg)}`);
-            });
-        }
-        function confirmarModoIphone(status, detalhe) {
-            if (!iphoneResolver) return;
-            document.getElementById('bridge-panel').classList.add('hidden');
-            const r = iphoneResolver;
-            iphoneResolver = null;
-            r({ status, detalhe });
-        }
-
-        // Disparo e Auditoria Real via ADB (Samsung 2010–2026, Xiaomi e demais Androids)
+        // Disparo e Auditoria Real via ADB (Samsung 2010–2026 incl. Galaxy A16 One UI 8 / Android 16, Xiaomi e demais Androids)
         async function acordarAparelho() {
             if (!isAdbReady) return;
-            if (deviceInfo.sdk >= 20) await adbShell("input keyevent 224", 2500);
-            else {
+            if (deviceInfo.sdk >= 20) {
+                await adbShell("input keyevent 224", 2500);
+                // Compatibilidade Android 15/16 (One UI 7/8 - Galaxy A16 SM-A165M/DS): dispensa tela de deslize
+                if (deviceInfo.sdk >= 26) {
+                    await adbShell("wm dismiss-keyguard", 2000);
+                }
+            } else {
                 const st = await adbShell("dumpsys power | grep -i 'mPowerState\\|mWakefulness'", 2500);
                 if (/sleep|off|0/i.test(st) && !/awake/i.test(st)) await adbShell("input keyevent 26", 2000);
             }
@@ -1162,10 +1140,10 @@
             if (deviceInfo.sdk < 16) return '';
             const p = deviceInfo.xmlPath;
             const cmp = deviceInfo.sdk >= 24 ? '--compressed ' : '';
-            let xml = await adbShell(`uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 6500);
+            let xml = await adbShell(`rm -f ${p} && uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 6500);
             if (xml && xml.includes('<hierarchy')) return xml;
-            await sleep(400);
-            return await adbShell(`uiautomator dump /sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 6500);
+            await sleep(450);
+            return await adbShell(`rm -f /sdcard/ui_dump.xml && uiautomator dump /sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 6500);
         }
 
         function ehDialogoSemWhats(xml) {
@@ -1185,9 +1163,17 @@
             if (!xml) return null;
             const nodes = xml.match(/<node\b[^>]*>/gi) || [];
             for (const n of nodes) {
-                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(n) || /content-desc="(?:Enviar|Send)"/i.test(n)) {
+                if (
+                    /resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(n) ||
+                    /content-desc="(?:Enviar|Send)"/i.test(n) ||
+                    (/ImageButton|ImageView/i.test(n) && /content-desc="[^"]*(?:Enviar|Send)[^"]*"/i.test(n))
+                ) {
                     const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-                    if (b) return { x: Math.round((+b[1] + +b[3]) / 2), y: Math.round((+b[2] + +b[4]) / 2) };
+                    if (b) {
+                        const x = Math.round((+b[1] + +b[3]) / 2);
+                        const y = Math.round((+b[2] + +b[4]) / 2);
+                        if (x > 0 && y > 0) return { x, y };
+                    }
                 }
             }
             return null;
@@ -1212,24 +1198,33 @@
             const click = document.getElementById('cfg-click').value;
             const enc = encodeURIComponent(msg).replace(/'/g, "%27").replace(/"/g, "%22").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/!/g, "%21").replace(/\*/g, "%2A");
             const url = `whatsapp://send?phone=55${contato.phone}&text=${enc}`;
+            const webUrl = `https://api.whatsapp.com/send?phone=55${contato.phone}&text=${enc}`;
 
             setFeedback('fa-mobile-screen', 'Acordando Aparelho...', true, 'text-amber-600', 'bg-amber-100');
             await acordarAparelho();
             await adbShell("input keyevent 82", 2000);
-            await sleep(250);
+            await sleep(300);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
             setFeedback('fa-whatsapp', 'Abrindo Conversa...', true, 'text-brand-blue', 'bg-blue-100');
-            const stOut = await adbShell(`am start -a android.intent.action.VIEW -p ${pkg} -d '${url}'`, 6000);
-            if (/Unknown option: -p/i.test(stOut)) await adbShell(`am start -a android.intent.action.VIEW -d '${url}'`, 6000);
+            // Android 14/15/16 (One UI 8.0 / Galaxy A16) exige --user 0 e flags explícitas no am start
+            const userFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '';
+            let stOut = await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -f 0x14000000 -p ${pkg} -d '${url}' 2>&1`, 6000);
 
-            await sleep(3300);
+            if (/Unknown option: -p/i.test(stOut)) {
+                stOut = await adbShell(`am start -a android.intent.action.VIEW -d '${url}' 2>&1`, 6000);
+            } else if (/Error:|Exception|unable to resolve|Activity not started/i.test(stOut)) {
+                // Fallback para Android 16 / One UI 8 caso deep-link whatsapp:// seja filtrado
+                await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${webUrl}' 2>&1`, 6000);
+            }
+
+            await sleep(3600);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
             setFeedback('fa-magnifying-glass', 'Verificando Número...', true, 'text-indigo-600', 'bg-indigo-50');
             let xml1 = await lerXmlTela();
             if (/pesquisando|iniciando conversa|carregando|loading/i.test(xml1)) {
-                await sleep(1700);
+                await sleep(1800);
                 xml1 = await lerXmlTela();
             }
             if (!isCampaignActive || sess !== adbSessionId) return null;
@@ -1251,7 +1246,7 @@
                 await adbShell(`input tap ${document.getElementById('cfg-tap-x').value || 980} ${document.getElementById('cfg-tap-y').value || 2100}`, 2500);
             }
 
-            await sleep(1500);
+            await sleep(1600);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
             setFeedback('fa-check-double', 'Confirmando Entrega...', true, 'text-emerald-600', 'bg-emerald-50');
@@ -1267,7 +1262,12 @@
                 const pt2 = acharBotaoEnviar(xml2);
                 if (pt2) {
                     await adbShell(`input tap ${pt2.x} ${pt2.y}`, 2500);
-                    await sleep(1300);
+                    await sleep(1400);
+                    res = auditarSaidaXml(await lerXmlTela());
+                } else {
+                    // Segunda tentativa via Enter caso o teclado esteja recolhido na One UI 8
+                    await adbShell("input keyevent 66", 2500);
+                    await sleep(1400);
                     res = auditarSaidaXml(await lerXmlTela());
                 }
             }
@@ -1476,11 +1476,11 @@
             );
             const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
             setStore(RSA_KEY_STORE, JSON.stringify(jwk));
-            return jwk;
-        }
-
-        function assinarTokenADB(jwk, token) {
-            const prefix = new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
+        function assinarTokenADB(jwk, token, useSha256 = false) {
+            // Android 14/15/16 (One UI 7/8 - Galaxy A16) aceita PKCS#1 v1.5 SHA-256; Androids antigos usam SHA-1
+            const prefix = useSha256
+                ? new Uint8Array([0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20])
+                : new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
             const k = 256, psLen = k - 3 - prefix.length - token.length;
             const em = new Uint8Array(k);
             em[0] = 0; em[1] = 1;
@@ -1582,24 +1582,39 @@
                 // Inicia leitor contínuo sem concorrência
                 iniciarLeitorUnicoUSB(mySess);
 
-                await enviarPacoteADB(0x4E584E43, 0x01000000, 65536, new TextEncoder().encode("host::DisparaAI\0"));
+                // Protocolo 0x01000001 com 1MB maxdata é nativo no Android 14/15/16 (One UI 8.0 / Galaxy A16) e retrocompatível
+                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::features=shell_v2,cmd\0"));
                 const jwk = await obterChaveRSA();
 
                 let r1 = await proximoPacote(8000);
-                if (!r1 || r1.timeout) throw new Error("Celular não respondeu. Troque o modo USB do celular para Transferência de Arquivos (MTP) e reconecte.");
+                if (!r1 || r1.timeout) {
+                    // Fallback imediato para aparelhos Samsung muito antigos (2010–2016) que só entendem protocolo 0x01000000
+                    await enviarPacoteADB(0x4E584E43, 0x01000000, 4096, new TextEncoder().encode("host::DisparaAI\0"));
+                    r1 = await proximoPacote(6000);
+                }
+                if (!r1 || r1.timeout) throw new Error("Celular não respondeu. No Galaxy A16, verifique se o Bloqueador Automático está Desativado e o USB está em Transferência de Arquivos.");
 
                 if (r1.cmd === 0x4E584E43) {
                     isAdbReady = true;
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
-                    await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
-                    const r2 = await proximoPacote(6000);
+                    // Tenta assinatura SHA-1 (padrão ADB) e, se o token tiver 32 bytes (Android 16), tenta SHA-256
+                    const token32 = r1.data && r1.data.length === 32;
+                    await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data, token32));
+                    const r2 = await proximoPacote(5000);
                     if (r2 && r2.cmd === 0x4E584E43) {
                         isAdbReady = true;
-                    } else {
+                    } else if (r2 && r2.cmd === 0x48545541 && r2.arg0 === 1) {
+                        // Segundo desafio AUTH com o algoritmo complementar
+                        await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r2.data, !token32));
+                        const r3 = await proximoPacote(5000);
+                        if (r3 && r3.cmd === 0x4E584E43) isAdbReady = true;
+                    }
+
+                    if (!isAdbReady) {
                         setBotaoConectarStatus("Autorize no Celular...", true);
                         await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
-                        showToast("Olhe a tela do celular: marque 'Sempre permitir' e toque em Permitir!", "warning");
-                        for (let t = 0; t < 6; t++) {
+                        showToast("Olhe a tela do Galaxy A16: marque 'Sempre permitir' e toque em Permitir!", "warning");
+                        for (let t = 0; t < 8; t++) {
                             if (mySess !== adbSessionId) return;
                             const rw = await proximoPacote(10000);
                             if (rw && rw.cmd === 0x4E584E43) { isAdbReady = true; break; }
@@ -1614,7 +1629,7 @@
                 deviceInfo.brand = p[0] ? (p[0][0].toUpperCase() + p[0].slice(1)) : (usbDevice.manufacturerName || 'Android');
                 deviceInfo.model = p[1] || usbDevice.productName || '';
                 deviceInfo.release = p[2] || '?';
-                deviceInfo.sdk = parseInt(p[3], 10) || 30;
+                deviceInfo.sdk = parseInt(p[3], 10) || 35;
                 deviceInfo.xmlPath = deviceInfo.sdk >= 21 ? '/data/local/tmp/ui_dump.xml' : '/sdcard/ui_dump.xml';
 
                 document.getElementById('usb-device-name').innerText = `${deviceInfo.brand} ${deviceInfo.model}`.trim();
@@ -1631,7 +1646,7 @@
                     alBar.classList.add('flex');
                     document.getElementById('device-alert-text').innerHTML = /xiaomi|redmi|poco/i.test(deviceInfo.brand)
                         ? `<b>Xiaomi detectado:</b> Ative <b>"Depuração USB (Configurações de segurança)"</b> em Opções do Desenvolvedor para liberar o clique automático!`
-                        : `<b>Permissão bloqueada (${esc(deviceInfo.brand)}):</b> Desative o <b>Bloqueador Automático</b> em Segurança e Privacidade.`;
+                        : `<b>One UI 8.0 / Samsung (${esc(deviceInfo.model)}):</b> Vá em <b>Configurações → Segurança e privacidade → Bloqueador Automático</b> e deixe <b>Desativado</b>, depois ative <b>Desativar monitoramento de permissão</b> nas Opções do Desenvolvedor.`;
                 } else {
                     alBar.classList.add('hidden');
                 }
