@@ -1425,8 +1425,8 @@
         function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
             usbWriteQueue = usbWriteQueue.catch(() => {}).then(async () => {
                 if (!usbDevice || epOut === null) throw new Error("USB desconectado");
-                const hdr = new ArrayBuffer(24);
-                const v = new DataView(hdr);
+                const pkt = new Uint8Array(24 + data.length);
+                const v = new DataView(pkt.buffer);
                 let sum = 0;
                 for (let i = 0; i < data.length; i++) sum = (sum + data[i]) >>> 0;
                 v.setUint32(0, cmd, true);
@@ -1435,13 +1435,12 @@
                 v.setUint32(12, data.length, true);
                 v.setUint32(16, sum, true);
                 v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
+                if (data.length > 0) pkt.set(data, 24);
 
-                await usbDevice.transferOut(epOut, new Uint8Array(hdr));
-                if (data.length > 0) {
-                    await usbDevice.transferOut(epOut, data);
-                    if (epOutMaxPkt > 0 && data.length % epOutMaxPkt === 0) {
-                        await usbDevice.transferOut(epOut, new Uint8Array(0)).catch(() => {});
-                    }
+                // Envia cabeçalho + payload em uma única transferência (obrigatório para drivers Samsung/Android 16)
+                await usbDevice.transferOut(epOut, pkt);
+                if (epOutMaxPkt > 0 && pkt.length % epOutMaxPkt === 0) {
+                    await usbDevice.transferOut(epOut, new Uint8Array(0)).catch(() => {});
                 }
             });
             return usbWriteQueue;
@@ -1522,6 +1521,12 @@
             return out;
         }
 
+        function bytesParaBase64(bytes) {
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
+        }
+
         function montarPubKeyADB(jwk) {
             const n = toBig(b64UrlBytes(jwk.n));
             const r32 = 1n << 32n, n0 = n % r32;
@@ -1538,12 +1543,10 @@
             for (let i = 0; i < 256; i++) { bytes[264 + i] = Number(rr & 0xffn); rr >>= 8n; }
             v.setUint32(520, 65537, true);
 
-            // Formato oficial ADB RSA Public Key (524 bytes estruturados + " user@host\0")
-            const hostBytes = new TextEncoder().encode(" DisparaAI@GitHub\0");
-            const payload = new Uint8Array(524 + hostBytes.length);
-            payload.set(bytes, 0);
-            payload.set(hostBytes, 524);
-            return payload;
+            // PADRÃO OFICIAL DO DAEMON ADBD (Android 4.2 até Android 16 / One UI 8):
+            // Os 524 bytes da estrutura RSAPublicKey DEVEM ir codificados em Base64 ASCII + " user@host\0"
+            const b64Key = bytesParaBase64(bytes) + " DisparaAI@GitHub\0";
+            return new TextEncoder().encode(b64Key);
         }
 
         async function conectarUSB() {
@@ -1567,8 +1570,14 @@
                 usbDevice = dev;
                 await usbDevice.open();
 
+                // Prioriza a configuração atualmente ativa do Windows/Android para não derrubar o driver USB
+                const configsOrdenadas = [...usbDevice.configurations].sort((a, b) => {
+                    const cur = usbDevice.configuration ? usbDevice.configuration.configurationValue : -1;
+                    return (a.configurationValue === cur ? -1 : b.configurationValue === cur ? 1 : 0);
+                });
+
                 let cfgVal = null, intfNum = null, altMatch = null;
-                for (const cfg of usbDevice.configurations) {
+                for (const cfg of configsOrdenadas) {
                     for (const intf of cfg.interfaces) {
                         for (const alt of intf.alternates) {
                             if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && (alt.interfaceProtocol === 1 || alt.endpoints.length >= 2)) {
@@ -1612,39 +1621,41 @@
                 // Inicia leitor contínuo sem concorrência
                 iniciarLeitorUnicoUSB(mySess);
 
-                // Inicia handshake padrão ADB (compatível com 100% dos Androids de 2010 a 2026)
-                await enviarPacoteADB(0x4E584E43, 0x01000000, 262144, new TextEncoder().encode("host::DisparaAI\0"));
+                // Inicia handshake padrão ADB (compatível com Android 2010 até Android 16+ / One UI 8.0)
+                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::features=shell_v2,cmd\0"));
                 const jwk = await obterChaveRSA();
 
-                let r1 = await proximoPacote(6000);
+                let r1 = await proximoPacote(5000);
                 if (!r1 || r1.timeout) {
-                    // Segunda tentativa com payload de features para Android 15/16 (One UI 8.0 / Galaxy A16)
-                    await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::features=shell_v2,cmd\0"));
-                    r1 = await proximoPacote(6000);
+                    // Fallback para aparelhos muito antigos (Android 4.x / 5.x)
+                    await enviarPacoteADB(0x4E584E43, 0x01000000, 262144, new TextEncoder().encode("host::DisparaAI\0"));
+                    r1 = await proximoPacote(5000);
                 }
-                if (!r1 || r1.timeout) throw new Error("Celular não respondeu. Verifique se o cabo USB é de dados e se o Bloqueador Automático (Samsung) está Desativado.");
+                if (!r1 || r1.timeout) throw new Error("Celular não respondeu. No Samsung, desative o 'Bloqueador Automático' em Segurança e Privacidade e reconecte o cabo.");
 
                 if (r1.cmd === 0x4E584E43) {
                     isAdbReady = true;
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
+                    // Tenta primeiro com a chave já salva (caso o usuário já tenha marcado "Sempre permitir")
                     const token32 = r1.data && r1.data.length === 32;
                     await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data, token32));
-                    const r2 = await proximoPacote(4000);
+                    const r2 = await proximoPacote(2500);
                     if (r2 && r2.cmd === 0x4E584E43) {
                         isAdbReady = true;
                     } else if (r2 && r2.cmd === 0x48545541 && r2.arg0 === 1) {
                         await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r2.data, !token32));
-                        const r3 = await proximoPacote(4000);
+                        const r3 = await proximoPacote(2500);
                         if (r3 && r3.cmd === 0x4E584E43) isAdbReady = true;
                     }
 
                     if (!isAdbReady) {
+                        // Envia chave pública em Base64 ASCII para acionar o pop-up na tela do Android 16 / Galaxy A16
                         setBotaoConectarStatus("Autorize no Celular...", true);
                         await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
-                        showToast("Olhe a tela do celular: marque 'Sempre permitir' e toque em Permitir!", "warning");
-                        for (let t = 0; t < 12; t++) {
+                        showToast("OLHE A TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
+                        for (let t = 0; t < 15; t++) {
                             if (mySess !== adbSessionId) return;
-                            const rw = await proximoPacote(5000);
+                            const rw = await proximoPacote(4000);
                             if (rw && rw.cmd === 0x4E584E43) { isAdbReady = true; break; }
                         }
                     }
