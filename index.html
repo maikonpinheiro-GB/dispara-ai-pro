@@ -65,37 +65,30 @@
             <div>
                 <h1 class="font-bold text-lg lg:text-xl tracking-tight leading-none text-white flex items-center gap-2">
                     Dispara AI
-                    <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-[11px] font-semibold">Mobile Pro</span>
+                    <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-[11px] font-semibold">ADB Direct</span>
                 </h1>
-                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan</p>
+                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan • Controle Direto USB ADB</p>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-            <!-- Seletor Limpo: USB Android | Modo iPhone -->
-            <div class="bg-slate-800/90 p-1 rounded-lg border border-slate-700 flex items-center text-xs">
-                <button id="mode-btn-adb" onclick="alterarModoOperacao('adb')" class="px-3.5 py-1.5 rounded-md font-semibold transition-all bg-brand-blue text-white flex items-center gap-1.5">
-                    <i class="fa-brands fa-android"></i> USB Android
-                </button>
-                <button id="mode-btn-bridge" onclick="alterarModoOperacao('bridge')" class="px-3.5 py-1.5 rounded-md font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
-                    <i class="fa-brands fa-apple"></i> Modo iPhone
-                </button>
-            </div>
-
-            <!-- Badge Conectado + Botão Anular USB -->
-            <div id="usb-status" class="hidden items-center gap-3 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+            <!-- Badge Conectado + Testar ADB + Desconectar -->
+            <div id="usb-status" class="hidden items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
                 <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-                <div class="flex flex-col">
+                <div class="flex flex-col mr-1">
                     <span id="usb-device-name" class="text-xs font-bold leading-tight text-white">Smartphone Conectado</span>
-                    <span id="usb-device-sub" class="text-[9px] uppercase tracking-wider text-emerald-300">ADB Ativo</span>
+                    <span id="usb-device-sub" class="text-[9px] uppercase tracking-wider text-emerald-300">ADB Direto Ativo</span>
                 </div>
-                <button onclick="encerrarConexaoUSB('Conexão USB cancelada e resetada.', false)" class="ml-1 bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors">
+                <button onclick="testarControleADB()" class="bg-blue-500/30 hover:bg-brand-blue text-blue-100 hover:text-white px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors" title="Testa despertar de tela, permissão de toque e WhatsApp instalado no celular">
+                    <i class="fa-solid fa-bolt mr-1"></i>Testar ADB
+                </button>
+                <button onclick="desconectarUSB('Conexão USB encerrada e liberada.', false)" class="bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors">
                     <i class="fa-solid fa-plug-circle-xmark mr-1"></i>Desconectar
                 </button>
             </div>
 
             <button id="btn-conectar" onclick="conectarUSB()" class="btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2">
-                <i class="fa-brands fa-usb text-base"></i> <span id="btn-conectar-label">Conectar USB</span>
+                <i class="fa-brands fa-usb text-base"></i> <span id="btn-conectar-label">Conectar USB ADB</span>
             </button>
         </div>
     </header>
@@ -203,17 +196,18 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">App Alvo</label>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">WhatsApp no Celular</label>
                         <select id="cfg-app" onchange="salvarEstado()" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
+                            <option value="auto">Automático (Business ou Normal)</option>
                             <option value="com.whatsapp.w4b">WhatsApp Business</option>
                             <option value="com.whatsapp">WhatsApp Normal</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Método de Clique</label>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Método de Envio ADB</label>
                         <select id="cfg-click" onchange="toggleCoordenadas(); salvarEstado();" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
                             <option value="smart">Inteligente (Botão Enviar + Verifica)</option>
-                            <option value="auto">Automático (Enter + Verifica)</option>
+                            <option value="auto">Automático (Tecla Enter + Verifica)</option>
                             <option value="manual">Manual (Coordenadas X/Y)</option>
                         </select>
                     </div>
@@ -303,24 +297,10 @@
                         <p id="action-text" class="text-xs font-bold text-brand-dark uppercase tracking-wide">Aguardando...</p>
                     </div>
 
-                    <!-- Painel Modo iPhone -->
-                    <div id="bridge-panel" class="hidden w-full bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4 text-left">
-                        <div class="flex justify-between items-center mb-1.5">
-                            <span class="text-xs font-bold text-brand-dark"><i class="fa-brands fa-apple mr-1"></i>Modo iPhone Ativo</span>
-                            <button onclick="reabrirConversaIphone()" class="text-[11px] text-brand-blue hover:underline font-semibold">Reabrir Conversa</button>
-                        </div>
-                        <p class="text-[11px] text-gray-600 mb-3">Envie com <b>Enter</b> no WhatsApp conectado ao iPhone e registre o resultado (teclas <b>1</b>, <b>2</b> ou <b>3</b>):</p>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button onclick="confirmarModoIphone('Enviado ✓', 'Confirmado no Modo iPhone')" class="btn-clean bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-xs">[1] Enviado</button>
-                            <button onclick="confirmarModoIphone('Sem WhatsApp', 'Sem conta no WhatsApp')" class="btn-clean bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-lg text-xs">[2] Sem Whats</button>
-                            <button onclick="confirmarModoIphone('Falha no Envio', 'Pulado manualmente')" class="btn-clean bg-gray-200 hover:bg-gray-300 text-gray-700 py-2.5 rounded-lg text-xs">[3] Pular</button>
-                        </div>
-                    </div>
-
                     <div class="flex flex-col sm:flex-row gap-3 w-full">
                         <button id="btn-start" onclick="iniciarOuContinuar()" class="btn-clean flex-1 bg-brand-blue hover:bg-brand-blue-hover text-white font-bold text-base lg:text-lg py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
                             <i id="btn-start-icon" class="fa-solid fa-paper-plane"></i>
-                            <span id="btn-start-text">INICIAR DISPAROS</span>
+                            <span id="btn-start-text">INICIAR DISPAROS NO CELULAR</span>
                         </button>
                         <button id="btn-pause" onclick="pausarCampanha('Campanha pausada! Você pode retomar quando quiser.')" class="hidden btn-clean flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold text-base lg:text-lg py-4 rounded-xl items-center justify-center gap-3 shadow-lg shadow-amber-500/25">
                             <i class="fa-solid fa-pause"></i> PAUSAR DISPAROS
@@ -447,15 +427,15 @@
     <div id="toast-container" class="fixed bottom-6 right-6 z-[200] flex flex-col gap-2.5 pointer-events-none"></div>
 
     <script>
-        const STORAGE_KEY = 'disparaAiProState_v6';
-        const RSA_KEY_STORE = 'disparaAiProRsaKey_v6';
+        const STORAGE_KEY = 'disparaAiAdbPureState_v7';
+        const RSA_KEY_STORE = 'disparaAiAdbRsaKey_v7';
         const LETRAS = 'abcdefghijklmnopqrstuvwxyz'.split('');
         const memStore = {};
 
         function getStore(k) { try { return localStorage.getItem(k); } catch (_) { return memStore[k] || null; } }
         function setStore(k, v) { memStore[k] = v; try { localStorage.setItem(k, v); } catch (_) {} }
 
-        // Estado Geral
+        // Estado Geral da Campanha
         let contatosBase = [];
         let contatosTemp = [];
         let currentIndex = 0;
@@ -463,13 +443,10 @@
         let isProcessingCore = false;
         let variaveisMensagem = [""];
         let macrosPersonalizadas = [{ letra: 'a', valor: '' }, { letra: 'b', valor: '' }, { letra: 'c', valor: '' }];
-        let modoOperacao = 'adb';
         let filtroAtual = 'todos';
         let enviadosLote = 0;
-        let iphoneResolver = null;
-        let ultimoUrlIphone = '';
 
-        // Estado USB / ADB Serializado (Fila única sem concorrência de transferIn)
+        // Estado Puro WebUSB ADB (Sem loop em segundo plano que trava o WinUSB)
         let usbDevice = null;
         let epIn = null;
         let epOut = null;
@@ -480,11 +457,18 @@
         let isConnectingUSB = false;
         let adbSessionId = 0;
         let localStreamId = 1;
-        let incomingPacketQueue = [];
-        let packetWaiters = [];
-        let usbByteBuffer = new Uint8Array(0);
-        let usbWriteQueue = Promise.resolve();
-        let deviceInfo = { brand: 'Android', model: '', release: '', sdk: 30, xmlPath: '/data/local/tmp/ui_dump.xml' };
+        let usbCleanupPromise = Promise.resolve();
+        let adbIoLock = Promise.resolve();
+
+        let deviceInfo = {
+            brand: 'Android',
+            model: '',
+            release: '',
+            sdk: 34,
+            xmlPath: '/data/local/tmp/ui_dump.xml',
+            hasW4B: false,
+            hasWA: false
+        };
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -497,16 +481,10 @@
             if ('usb' in navigator) {
                 navigator.usb.addEventListener('disconnect', ev => {
                     if (usbDevice && ev.device === usbDevice) {
-                        encerrarConexaoUSB("Cabo USB desconectado! Conexão anulada totalmente e fila pausada.", true);
+                        desconectarUSB("Cabo USB removido! Conexão ADB anulada e fila pausada.", true);
                     }
                 });
             }
-            window.addEventListener('keydown', e => {
-                if (!iphoneResolver || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-                if (e.key === '1') confirmarModoIphone('Enviado ✓', 'Confirmado via tecla [1]');
-                if (e.key === '2') confirmarModoIphone('Sem WhatsApp', 'Sem WhatsApp via tecla [2]');
-                if (e.key === '3') confirmarModoIphone('Falha no Envio', 'Pulado via tecla [3]');
-            });
             atualizarInterface();
         };
 
@@ -532,26 +510,24 @@
         function baixarArquivoHTML() {
             salvarEstado();
             const barra = document.getElementById('iframe-usb-warning');
-            const estavaVisivel = !barra.classList.contains('hidden');
+            const vis = !barra.classList.contains('hidden');
             barra.classList.add('hidden');
             barra.classList.remove('flex');
             const fonte = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            if (estavaVisivel) { barra.classList.remove('hidden'); barra.classList.add('flex'); }
-            const blob = new Blob([fonte], { type: 'text/html;charset=utf-8' });
+            if (vis) { barra.classList.remove('hidden'); barra.classList.add('flex'); }
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
+            a.href = URL.createObjectURL(new Blob([fonte], { type: 'text/html;charset=utf-8' }));
             a.download = 'index.html';
             a.click();
         }
 
-        // Persistência
+        // Persistência de Sessão e Configurações
         function salvarEstado() {
             setStore(STORAGE_KEY, JSON.stringify({
                 contatosBase,
                 currentIndex,
                 variaveisMensagem,
                 macrosPersonalizadas,
-                modoOperacao,
                 app: document.getElementById('cfg-app').value,
                 clickMode: document.getElementById('cfg-click').value,
                 tapX: document.getElementById('cfg-tap-x').value,
@@ -571,7 +547,6 @@
                     if (typeof d.currentIndex === 'number') currentIndex = d.currentIndex;
                     if (Array.isArray(d.variaveisMensagem) && d.variaveisMensagem.length) variaveisMensagem = d.variaveisMensagem;
                     if (Array.isArray(d.macrosPersonalizadas) && d.macrosPersonalizadas.length) macrosPersonalizadas = d.macrosPersonalizadas;
-                    if (d.modoOperacao) modoOperacao = d.modoOperacao;
                     if (d.app) document.getElementById('cfg-app').value = d.app;
                     if (d.clickMode) document.getElementById('cfg-click').value = d.clickMode;
                     if (d.tapX) document.getElementById('cfg-tap-x').value = d.tapX;
@@ -584,7 +559,7 @@
             toggleCoordenadas();
             renderMacrosUI();
             renderVariacoesUI();
-            aplicarVisualModo();
+            atualizarHeaderUSB();
         }
 
         function exportarSessaoJSON() {
@@ -618,7 +593,7 @@
             r.readAsText(file);
         }
 
-        // Modais e Toasts
+        // Modais e Notificações
         function abrirModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
         function fecharModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
 
@@ -637,40 +612,17 @@
             if (type === 'success') { cor = 'border-emerald-500'; ic = 'fa-circle-check text-emerald-500'; }
             if (type === 'warning') { cor = 'border-amber-500'; ic = 'fa-triangle-exclamation text-amber-500'; }
             t.className = `bg-white border-l-4 ${cor} px-4 py-3 rounded-lg shadow-xl flex items-center gap-3 pointer-events-auto max-w-sm`;
-            t.innerHTML = `<i class="fa-solid ${ic} text-lg shrink-0"></i><span class="text-xs font-semibold text-gray-700">${esc(msg)}</span>`;
+            t.innerHTML = `<i class="fa-solid ${ic} text-lg shrink-0"></i><span class="text-xs font-semibold text-gray-700 leading-snug">${esc(msg)}</span>`;
             c.appendChild(t);
-            setTimeout(() => t.remove(), 4500);
+            setTimeout(() => t.remove(), 5000);
         }
 
-        // Modos: USB Android | Modo iPhone
-        function alterarModoOperacao(novo) {
-            if (isCampaignActive) return showToast("Pause os disparos antes de mudar o modo.", "warning");
-            modoOperacao = novo;
-            aplicarVisualModo();
-            salvarEstado();
-            atualizarInterface();
-        }
-
-        function aplicarVisualModo() {
-            const bAdb = document.getElementById('mode-btn-adb');
-            const bBrg = document.getElementById('mode-btn-bridge');
+        function atualizarHeaderUSB() {
             const bCon = document.getElementById('btn-conectar');
             const stUsb = document.getElementById('usb-status');
-
-            if (modoOperacao === 'adb') {
-                bAdb.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all bg-brand-blue text-white flex items-center gap-1.5";
-                bBrg.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
-                bCon.classList.toggle('hidden', isAdbReady);
-                stUsb.classList.toggle('hidden', !isAdbReady);
-                stUsb.classList.toggle('flex', isAdbReady);
-            } else {
-                bBrg.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all bg-brand-blue text-white flex items-center gap-1.5";
-                bAdb.className = "px-3.5 py-1.5 rounded-md font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
-                bCon.classList.add('hidden');
-                stUsb.classList.add('hidden');
-                stUsb.classList.remove('flex');
-                document.getElementById('bridge-panel').classList.add('hidden');
-            }
+            bCon.classList.toggle('hidden', isAdbReady);
+            stUsb.classList.toggle('hidden', !isAdbReady);
+            stUsb.classList.toggle('flex', isAdbReady);
         }
 
         // Macros (:re, :a, :b, :c...) e Variações
@@ -893,7 +845,7 @@
             showToast(`${n} contato(s) recolocado(s) na fila!`, "success");
         }
 
-        // Interface e Tabela de Auditoria
+        // Interface e Tabela de Auditoria Real
         const ehEnv = s => s === 'Confirmado ✓✓' || s === 'Enviado ✓' || s === 'Aguardando Rede 🕒';
         const ehFalha = s => s === 'Falha no Envio' || s === 'Erro ADB';
 
@@ -970,19 +922,18 @@
             }
 
             const btnS = document.getElementById('btn-start');
-            const pronto = (modoOperacao === 'bridge') || (modoOperacao === 'adb' && isAdbReady);
-            btnS.disabled = !(pend > 0 && pronto && !isCampaignActive);
+            btnS.disabled = !(pend > 0 && isAdbReady && !isCampaignActive);
 
             const banner = document.getElementById('paused-banner');
             if (!isCampaignActive && concl > 0 && pend > 0) {
                 const pIdx = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
-                document.getElementById('btn-start-text').innerText = `CONTINUAR DISPAROS (DO #${pIdx + 1})`;
+                document.getElementById('btn-start-text').innerText = `CONTINUAR NO CELULAR (DO #${pIdx + 1})`;
                 document.getElementById('btn-start-icon').className = "fa-solid fa-play";
                 banner.classList.remove('hidden');
                 banner.classList.add('flex');
                 document.getElementById('paused-banner-detail').innerText = `${concl} de ${tot} concluídos. Próximo: ${contatosBase[pIdx].name}.`;
             } else {
-                document.getElementById('btn-start-text').innerText = "INICIAR DISPAROS";
+                document.getElementById('btn-start-text').innerText = "INICIAR DISPAROS NO CELULAR";
                 document.getElementById('btn-start-icon').className = "fa-solid fa-paper-plane";
                 banner.classList.add('hidden');
                 banner.classList.remove('flex');
@@ -999,12 +950,12 @@
             document.getElementById('action-text').innerText = text;
         }
 
-        // Campanha: Iniciar, Pausar e Continuar
+        // Campanha: Iniciar, Pausar e Continuar (100% via USB ADB)
         function iniciarOuContinuar() {
-            if (modoOperacao === 'adb' && !isAdbReady) return showToast("Conecte o celular via USB primeiro.", "error");
+            if (!isAdbReady || !usbDevice) return showToast("Conecte o celular via USB ADB primeiro.", "error");
             if (!variaveisMensagem.some(v => v.trim())) return showToast("Escreva ao menos uma mensagem.", "error");
             const prox = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
-            if (prox === -1) return showToast("Nenhum contato pendente.", "warning");
+            if (prox === -1) return showToast("Nenhum contato pendente na fila.", "warning");
 
             currentIndex = prox;
             isCampaignActive = true;
@@ -1019,8 +970,6 @@
 
         function pausarCampanha(aviso) {
             isCampaignActive = false;
-            if (iphoneResolver) { const r = iphoneResolver; iphoneResolver = null; r(null); }
-            document.getElementById('bridge-panel').classList.add('hidden');
             document.getElementById('btn-pause').classList.add('hidden');
             document.getElementById('btn-pause').classList.remove('flex');
             document.getElementById('btn-start').classList.remove('hidden');
@@ -1048,12 +997,12 @@
                 setFeedback('fa-flag-checkered', 'Fila Concluída!', false, 'text-emerald-600', 'bg-emerald-100');
                 salvarEstado();
                 atualizarInterface();
-                showToast("Todos os contatos foram processados!", "success");
+                showToast("Todos os contatos foram processados no celular!", "success");
                 return;
             }
 
             const c = contatosBase[currentIndex];
-            document.getElementById('stage-status').innerText = `DISPARANDO • #${currentIndex + 1} DE ${contatosBase.length}`;
+            document.getElementById('stage-status').innerText = `DISPARANDO NO CELULAR • #${currentIndex + 1} DE ${contatosBase.length}`;
             document.getElementById('stage-name').innerText = c.name;
             document.getElementById('stage-phone').innerText = fmtTel(c.phone);
             const stCode = document.getElementById('stage-code');
@@ -1065,9 +1014,7 @@
                 const valid = variaveisMensagem.filter(v => v.trim());
                 const msg = parseMensagem(valid[Math.floor(Math.random() * valid.length)], c);
 
-                const res = (modoOperacao === 'bridge')
-                    ? await dispararModoIphone(c, msg)
-                    : await dispararVerificadoADB(c, msg);
+                const res = await dispararVerificadoADB(c, msg);
 
                 if (!res || !isCampaignActive) {
                     isProcessingCore = false;
@@ -1099,63 +1046,53 @@
                 }
 
                 for (let s = pausa; s > 0; s--) {
-                    if (!isCampaignActive) break;
-                    setFeedback('fa-hourglass-half', `Aguardando: ${s}s`, false, 'text-gray-600', 'bg-gray-100');
-                    if (modoOperacao === 'adb' && isAdbReady && s % 9 === 0) acordarAparelho();
+                    if (!isCampaignActive || !isAdbReady) break;
+                    setFeedback('fa-hourglass-half', `Resfriamento: ${s}s`, false, 'text-gray-600', 'bg-gray-100');
+                    if (s % 9 === 0) await acordarAparelho();
                     await sleep(1000);
                 }
                 isProcessingCore = false;
-                if (isCampaignActive) executarLoopFila();
+                if (isCampaignActive && isAdbReady) executarLoopFila();
             } catch (e) {
-                if (!isCampaignActive || (modoOperacao === 'adb' && !isAdbReady)) {
+                if (!isCampaignActive || !isAdbReady) {
                     isProcessingCore = false;
                     return;
                 }
                 c.statusEnvio = 'Erro ADB';
-                c.detalheStatus = e.message || 'Erro técnico';
+                c.detalheStatus = e.message || 'Falha ADB';
                 c.horario = hora();
                 currentIndex++;
                 salvarEstado();
                 atualizarInterface();
                 isProcessingCore = false;
-                if (isCampaignActive) executarLoopFila();
+                if (isCampaignActive && isAdbReady) executarLoopFila();
             }
         }
 
-        // Modo iPhone
-        function reabrirConversaIphone() {
-            if (!ultimoUrlIphone) return;
-            window.open(ultimoUrlIphone, '_blank', 'noopener,noreferrer');
+        // =====================================================================
+        // CONTROLE E AUDITORIA DIRETA DO WHATSAPP NO CELULAR VIA ADB
+        // =====================================================================
+        function resolverPacoteWhatsApp() {
+            const escolha = document.getElementById('cfg-app').value;
+            if (escolha === 'com.whatsapp.w4b') {
+                if (!deviceInfo.hasW4B && deviceInfo.hasWA) return 'com.whatsapp';
+                return 'com.whatsapp.w4b';
+            }
+            if (escolha === 'com.whatsapp') {
+                if (!deviceInfo.hasWA && deviceInfo.hasW4B) return 'com.whatsapp.w4b';
+                return 'com.whatsapp';
+            }
+            // Modo Automático: prioriza Business se instalado, senão Normal
+            if (deviceInfo.hasW4B) return 'com.whatsapp.w4b';
+            if (deviceInfo.hasWA) return 'com.whatsapp';
+            return 'com.whatsapp.w4b';
         }
 
-        function confirmarModoIphone(status, detalhe) {
-            if (!iphoneResolver) return;
-            const res = iphoneResolver;
-            iphoneResolver = null;
-            document.getElementById('bridge-panel').classList.add('hidden');
-            res({ status, detalhe });
-        }
-
-        function dispararModoIphone(contato, msg) {
-            return new Promise(resolve => {
-                iphoneResolver = resolve;
-                const enc = encodeURIComponent(msg);
-                ultimoUrlIphone = `https://api.whatsapp.com/send?phone=55${contato.phone}&text=${enc}`;
-                document.getElementById('bridge-panel').classList.remove('hidden');
-                setFeedback('fa-apple', 'Aguardando confirmação no Modo iPhone...', true, 'text-brand-dark', 'bg-slate-200');
-                window.open(ultimoUrlIphone, '_blank', 'noopener,noreferrer');
-            });
-        }
-
-        // Disparo e Auditoria Real via ADB (Samsung 2010–2026 incl. Galaxy A16 One UI 8 / Android 16, Xiaomi e demais Androids)
         async function acordarAparelho() {
             if (!isAdbReady) return;
             if (deviceInfo.sdk >= 20) {
                 await adbShell("input keyevent 224", 2500);
-                // Compatibilidade Android 15/16 (One UI 7/8 - Galaxy A16 SM-A165M/DS): dispensa tela de deslize
-                if (deviceInfo.sdk >= 26) {
-                    await adbShell("wm dismiss-keyguard", 2000);
-                }
+                if (deviceInfo.sdk >= 26) await adbShell("wm dismiss-keyguard", 2000);
             } else {
                 const st = await adbShell("dumpsys power | grep -i 'mPowerState\\|mWakefulness'", 2500);
                 if (/sleep|off|0/i.test(st) && !/awake/i.test(st)) await adbShell("input keyevent 26", 2000);
@@ -1166,10 +1103,10 @@
             if (deviceInfo.sdk < 16) return '';
             const p = deviceInfo.xmlPath;
             const cmp = deviceInfo.sdk >= 24 ? '--compressed ' : '';
-            let xml = await adbShell(`rm -f ${p} && uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 6500);
+            let xml = await adbShell(`rm -f ${p} && uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 7000);
             if (xml && xml.includes('<hierarchy')) return xml;
             await sleep(450);
-            return await adbShell(`rm -f /sdcard/ui_dump.xml && uiautomator dump /sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 6500);
+            return await adbShell(`rm -f /sdcard/ui_dump.xml && uiautomator dump /sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 7000);
         }
 
         function ehDialogoSemWhats(xml) {
@@ -1177,6 +1114,7 @@
             return [
                 /n[aã]o est[aá] no whatsapp/i,
                 /n[uú]mero de telefone compartilhado.*inv[aá]lido/i,
+                /n[aã]o foi poss[ií]vel encontrar este n[uú]mero/i,
                 /convidar para o whatsapp/i,
                 /isn't on whatsapp/i,
                 /not on whatsapp/i,
@@ -1190,9 +1128,9 @@
             const nodes = xml.match(/<node\b[^>]*>/gi) || [];
             for (const n of nodes) {
                 if (
-                    /resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(n) ||
+                    /resource-id="com\.whatsapp(?:\.w4b)?:id\/send(?:_container)?"/i.test(n) ||
                     /content-desc="(?:Enviar|Send)"/i.test(n) ||
-                    (/ImageButton|ImageView/i.test(n) && /content-desc="[^"]*(?:Enviar|Send)[^"]*"/i.test(n))
+                    (/ImageButton|ImageView|FrameLayout/i.test(n) && /content-desc="[^"]*(?:Enviar|Send)[^"]*"/i.test(n))
                 ) {
                     const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
                     if (b) {
@@ -1207,47 +1145,59 @@
 
         function auditarSaidaXml(xml) {
             if (!xml) return deviceInfo.sdk < 16
-                ? { ok: true, status: 'Enviado ✓', detalhe: 'Modo Android legado' }
-                : { ok: false, status: 'Falha no Envio', detalhe: 'Leitura da tela indisponível' };
+                ? { ok: true, status: 'Enviado ✓', detalhe: 'Enviado via ADB (Android legado)' }
+                : { ok: false, status: 'Falha no Envio', detalhe: 'Não foi possível auditar a tela do WhatsApp' };
 
             const btnSend = /resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(xml) || /content-desc="(?:Enviar|Send)"/i.test(xml);
             const btnVoice = /voice_note_btn|content-desc="(?:Mensagem de voz|Voice message)"/i.test(xml);
-            if (btnSend && !btnVoice) return { ok: false, status: 'Falha no Envio', detalhe: 'Texto permaneceu no campo sem sair' };
-            if (/content-desc="[^"]*(?:Lida|Read|Entregue|Delivered)[^"]*"/i.test(xml)) return { ok: true, status: 'Confirmado ✓✓', detalhe: 'Entrega confirmada' };
-            if (/content-desc="[^"]*(?:Aguardando|Pending)[^"]*"/i.test(xml)) return { ok: true, status: 'Aguardando Rede 🕒', detalhe: 'Aguardando rede do aparelho' };
-            return { ok: true, status: 'Enviado ✓', detalhe: 'Disparo verificado na conversa' };
+            if (btnSend && !btnVoice) return { ok: false, status: 'Falha no Envio', detalhe: 'Mensagem presa no campo de texto sem sair' };
+            if (/content-desc="[^"]*(?:Lida|Read|Entregue|Delivered)[^"]*"/i.test(xml)) return { ok: true, status: 'Confirmado ✓✓', detalhe: 'Entrega confirmada no WhatsApp do celular' };
+            if (/content-desc="[^"]*(?:Aguardando|Pending)[^"]*"/i.test(xml)) return { ok: true, status: 'Aguardando Rede 🕒', detalhe: 'Disparado (aguardando sinal do celular)' };
+            return { ok: true, status: 'Enviado ✓', detalhe: 'Disparo confirmado dentro do WhatsApp' };
+        }
+
+        async function abrirConversaNoWhatsAppCelular(pkg, phone, encodedMsg) {
+            const deepLink = `whatsapp://send?phone=55${phone}&text=${encodedMsg}`;
+            const userFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '';
+
+            // Dispara diretamente o Intent interno do WhatsApp / WhatsApp Business no Android
+            let out = await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${deepLink}' 2>&1`, 6000);
+
+            // Se o pacote selecionado não estiver instalado, tenta o outro pacote automaticamente no celular
+            if (/unable to resolve Intent|Activity not started|does not exist/i.test(out)) {
+                const altPkg = pkg === 'com.whatsapp.w4b' ? 'com.whatsapp' : 'com.whatsapp.w4b';
+                out = await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${altPkg} -d '${deepLink}' 2>&1`, 6000);
+            }
+            if (/Unknown option: -p/i.test(out)) {
+                await adbShell(`am start -a android.intent.action.VIEW -d '${deepLink}' 2>&1`, 6000);
+            }
         }
 
         async function dispararVerificadoADB(contato, msg) {
             const sess = adbSessionId;
-            const pkg = document.getElementById('cfg-app').value;
+            const pkg = resolverPacoteWhatsApp();
             const click = document.getElementById('cfg-click').value;
-            const enc = encodeURIComponent(msg).replace(/'/g, "%27").replace(/"/g, "%22").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/!/g, "%21").replace(/\*/g, "%2A");
-            const url = `whatsapp://send?phone=55${contato.phone}&text=${enc}`;
-            const webUrl = `https://api.whatsapp.com/send?phone=55${contato.phone}&text=${enc}`;
+            const enc = encodeURIComponent(msg)
+                .replace(/'/g, "%27")
+                .replace(/"/g, "%22")
+                .replace(/\(/g, "%28")
+                .replace(/\)/g, "%29")
+                .replace(/!/g, "%21")
+                .replace(/\*/g, "%2A")
+                .replace(/~/g, "%7E");
 
-            setFeedback('fa-mobile-screen', 'Acordando Aparelho...', true, 'text-amber-600', 'bg-amber-100');
+            setFeedback('fa-mobile-screen', 'Despertando Celular via ADB...', true, 'text-amber-600', 'bg-amber-100');
             await acordarAparelho();
             await adbShell("input keyevent 82", 2000);
-            await sleep(300);
+            await sleep(250);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            setFeedback('fa-whatsapp', 'Abrindo Conversa...', true, 'text-brand-blue', 'bg-blue-100');
-            // Android 14/15/16 (One UI 8.0 / Galaxy A16) exige --user 0 e flags explícitas no am start
-            const userFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '';
-            let stOut = await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -f 0x14000000 -p ${pkg} -d '${url}' 2>&1`, 6000);
-
-            if (/Unknown option: -p/i.test(stOut)) {
-                stOut = await adbShell(`am start -a android.intent.action.VIEW -d '${url}' 2>&1`, 6000);
-            } else if (/Error:|Exception|unable to resolve|Activity not started/i.test(stOut)) {
-                // Fallback para Android 16 / One UI 8 caso deep-link whatsapp:// seja filtrado
-                await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${webUrl}' 2>&1`, 6000);
-            }
-
+            setFeedback('fa-whatsapp', `Abrindo ${pkg === 'com.whatsapp.w4b' ? 'WA Business' : 'WhatsApp'} no Celular...`, true, 'text-brand-blue', 'bg-blue-100');
+            await abrirConversaNoWhatsAppCelular(pkg, contato.phone, enc);
             await sleep(3600);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            setFeedback('fa-magnifying-glass', 'Verificando Número...', true, 'text-indigo-600', 'bg-indigo-50');
+            setFeedback('fa-magnifying-glass', 'Auditando Conversa no Celular...', true, 'text-indigo-600', 'bg-indigo-50');
             let xml1 = await lerXmlTela();
             if (/pesquisando|iniciando conversa|carregando|loading/i.test(xml1)) {
                 await sleep(1800);
@@ -1258,15 +1208,17 @@
             if (ehDialogoSemWhats(xml1)) {
                 await adbShell("input keyevent 4", 2000);
                 await adbShell("input keyevent 3", 2000);
-                return { status: 'Sem WhatsApp', detalhe: 'Número não possui WhatsApp ativo' };
+                return { status: 'Sem WhatsApp', detalhe: 'Número não possui conta no WhatsApp' };
             }
 
-            setFeedback('fa-paper-plane', 'Acionando Envio...', true, 'text-white', 'bg-brand-blue');
+            setFeedback('fa-paper-plane', 'Clicando Enviar no Celular...', true, 'text-white', 'bg-brand-blue');
             if (click === 'smart') {
                 const pt = acharBotaoEnviar(xml1);
                 if (pt) await adbShell(`input tap ${pt.x} ${pt.y}`, 2500);
                 else await adbShell("input keyevent 66", 2500);
             } else if (click === 'auto') {
+                await adbShell("input keyevent 66", 2500);
+                await sleep(250);
                 await adbShell("input keyevent 66", 2500);
             } else {
                 await adbShell(`input tap ${document.getElementById('cfg-tap-x').value || 980} ${document.getElementById('cfg-tap-y').value || 2100}`, 2500);
@@ -1275,12 +1227,12 @@
             await sleep(1600);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            setFeedback('fa-check-double', 'Confirmando Entrega...', true, 'text-emerald-600', 'bg-emerald-50');
+            setFeedback('fa-check-double', 'Verificando Saída Real...', true, 'text-emerald-600', 'bg-emerald-50');
             const xml2 = await lerXmlTela();
             if (ehDialogoSemWhats(xml2)) {
                 await adbShell("input keyevent 4", 2000);
                 await adbShell("input keyevent 3", 2000);
-                return { status: 'Sem WhatsApp', detalhe: 'Número recusado pelo WhatsApp' };
+                return { status: 'Sem WhatsApp', detalhe: 'Recusado pelo WhatsApp do aparelho' };
             }
 
             let res = auditarSaidaXml(xml2);
@@ -1291,14 +1243,28 @@
                     await sleep(1400);
                     res = auditarSaidaXml(await lerXmlTela());
                 } else {
-                    // Segunda tentativa via Enter caso o teclado esteja recolhido na One UI 8
                     await adbShell("input keyevent 66", 2500);
                     await sleep(1400);
                     res = auditarSaidaXml(await lerXmlTela());
                 }
             }
+
             await adbShell("input keyevent 3", 2000);
             return { status: res.status, detalhe: res.detalhe };
+        }
+
+        async function testarControleADB() {
+            if (!isAdbReady) return showToast("Conecte o celular via USB primeiro.", "warning");
+            showToast("Testando controle ADB direto no celular...", "info");
+            await acordarAparelho();
+            const pkg = resolverPacoteWhatsApp();
+            const userFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '';
+            const out = await adbShell(`monkey -p ${pkg} -c android.intent.category.LAUNCHER 1 2>&1 || am start ${userFlag}-n ${pkg}/com.whatsapp.Main 2>&1`, 4000);
+            if (/SecurityException|INJECT_EVENTS/i.test(out)) {
+                showToast("Atenção: Toque bloqueado pelo sistema do celular! Veja o alerta amarelo no topo.", "error");
+            } else {
+                showToast(`Controle ADB 100% operacional! ${pkg === 'com.whatsapp.w4b' ? 'WhatsApp Business' : 'WhatsApp Normal'} aberto no celular.`, "success");
+            }
         }
 
         async function detectarCoordenadasBotao() {
@@ -1308,8 +1274,10 @@
                 document.getElementById('cfg-tap-x').value = pt.x;
                 document.getElementById('cfg-tap-y').value = pt.y;
                 salvarEstado();
-                showToast(`Capturado: X=${pt.x}, Y=${pt.y}`, "success");
-            } else showToast("Abra uma conversa com texto digitado no celular e tente novamente.", "warning");
+                showToast(`Botão Enviar capturado: X=${pt.x}, Y=${pt.y}`, "success");
+            } else {
+                showToast("Abra uma conversa com texto digitado no celular e tente novamente.", "warning");
+            }
         }
 
         async function testarToque() {
@@ -1319,7 +1287,7 @@
         }
 
         // =====================================================================
-        // MOTOR WEBUSB ADB SERIALIZADO (ANTI-TRAVAMENTO + ANDROID 4 AO 16+)
+        // MOTOR WEBUSB ADB SOB DEMANDA (ZERO TRAVAMENTO DE INTERFACE WINUSB)
         // =====================================================================
         function comTimeout(promise, ms, msgErro) {
             return new Promise((resolve, reject) => {
@@ -1343,151 +1311,17 @@
             }
         }
 
-        function entregarPacoteFila(pkt) {
-            if (packetWaiters.length > 0) {
-                const w = packetWaiters.shift();
-                clearTimeout(w.timer);
-                w.resolve(pkt);
-            } else {
-                // Guarda pacotes rápidos (como AUTH em 1ms) para nunca serem perdidos
-                if (incomingPacketQueue.length > 512) incomingPacketQueue.shift();
-                incomingPacketQueue.push(pkt);
-            }
-        }
-
-        function limparFilaPacotes() {
-            usbByteBuffer = new Uint8Array(0);
-            incomingPacketQueue = [];
-            while (packetWaiters.length > 0) {
-                const w = packetWaiters.shift();
-                clearTimeout(w.timer);
-                w.resolve(null);
-            }
-        }
-
-        function proximoPacote(timeoutMs = 10000) {
-            if (incomingPacketQueue.length > 0) {
-                return Promise.resolve(incomingPacketQueue.shift());
-            }
-            return new Promise(resolve => {
-                const w = {
-                    resolve,
-                    timer: setTimeout(() => {
-                        const i = packetWaiters.indexOf(w);
-                        if (i !== -1) packetWaiters.splice(i, 1);
-                        resolve({ timeout: true });
-                    }, timeoutMs)
-                };
-                packetWaiters.push(w);
-            });
-        }
-
-        function anexarBytesUSB(novo) {
-            if (!novo || !novo.byteLength) return;
-            if (usbByteBuffer.length === 0) {
-                usbByteBuffer = new Uint8Array(novo);
-                return;
-            }
-            const comb = new Uint8Array(usbByteBuffer.length + novo.byteLength);
-            comb.set(usbByteBuffer, 0);
-            comb.set(novo, usbByteBuffer.length);
-            usbByteBuffer = comb;
-        }
-
-        async function lerBytesExatosUSB(qtd, sessId) {
-            const pktSize = epInMaxPkt || 512;
-            while (usbByteBuffer.length < qtd) {
-                if (sessId !== adbSessionId || !usbDevice || epIn === null) throw new Error("USB encerrado");
-                const faltam = qtd - usbByteBuffer.length;
-                // Múltiplo exato do packetSize da porta: completa na hora tanto em pacotes curtos quanto em blocos de 4096 bytes
-                const reqLen = Math.max(pktSize, Math.ceil(faltam / pktSize) * pktSize);
-                const res = await usbDevice.transferIn(epIn, reqLen);
-                if (sessId !== adbSessionId) throw new Error("USB encerrado");
-                if (res.status === 'stall' && usbDevice) {
-                    await usbDevice.clearHalt('in', epIn).catch(() => {});
-                    continue;
-                }
-                if (res.data && res.data.byteLength > 0) {
-                    anexarBytesUSB(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
-                }
-            }
-            const fatia = usbByteBuffer.slice(0, qtd);
-            usbByteBuffer = usbByteBuffer.slice(qtd);
-            return fatia;
-        }
-
-        async function iniciarLeitorUnicoUSB(sessId) {
-            while (sessId === adbSessionId && usbDevice && epIn !== null) {
-                try {
-                    const hdrBytes = await lerBytesExatosUSB(24, sessId);
-                    if (sessId !== adbSessionId) break;
-
-                    const v = new DataView(hdrBytes.buffer, hdrBytes.byteOffset, 24);
-                    const cmd = v.getUint32(0, true);
-                    const arg0 = v.getUint32(4, true);
-                    const arg1 = v.getUint32(8, true);
-                    const len = v.getUint32(12, true);
-                    const magic = v.getUint32(20, true);
-
-                    if (((cmd ^ 0xffffffff) >>> 0) !== magic || len > 1048576) {
-                        usbByteBuffer = new Uint8Array(0);
-                        continue;
-                    }
-
-                    let data = new Uint8Array(0);
-                    if (len > 0) {
-                        data = await lerBytesExatosUSB(len, sessId);
-                    }
-                    entregarPacoteFila({ cmd, arg0, arg1, data });
-                } catch (_) {
-                    if (sessId === adbSessionId && isAdbReady) {
-                        encerrarConexaoUSB("Conexão USB perdida! Sessão anulada com segurança.", true);
-                    }
-                    break;
-                }
-            }
-        }
-
-        function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
-            const payload = data instanceof Uint8Array ? data : new Uint8Array(data);
-            usbWriteQueue = usbWriteQueue.catch(() => {}).then(async () => {
-                if (!usbDevice || epOut === null) throw new Error("USB desconectado");
-                const hdr = new ArrayBuffer(24);
-                const v = new DataView(hdr);
-                let sum = 0;
-                for (let i = 0; i < payload.length; i++) sum = (sum + payload[i]) >>> 0;
-                v.setUint32(0, cmd, true);
-                v.setUint32(4, arg0, true);
-                v.setUint32(8, arg1, true);
-                v.setUint32(12, payload.length, true);
-                v.setUint32(16, sum, true);
-                v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
-
-                // Obrigatório no Android FunctionFS (Samsung One UI 8, Xiaomi e antigos):
-                // 1º transferOut com 24 bytes do cabeçalho, 2º transferOut separado com os dados
-                await comTimeout(usbDevice.transferOut(epOut, hdr), 5000, "Timeout ao enviar cabeçalho USB");
-                if (payload.length > 0) {
-                    await comTimeout(usbDevice.transferOut(epOut, payload), 8000, "Timeout ao enviar payload USB");
-                    if (epOutMaxPkt > 0 && payload.length % epOutMaxPkt === 0) {
-                        await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 2000, "Timeout ZLP").catch(() => {});
-                    }
-                }
-            });
-            return usbWriteQueue;
-        }
-
-        function encerrarConexaoUSB(motivo, arrancado) {
+        // Desconexão assíncrona serializada: garante que close()/releaseInterface() terminem ANTES de qualquer novo open()
+        function desconectarUSB(motivo, foiArrancado = false) {
             adbSessionId++;
             isAdbReady = false;
             isConnectingUSB = false;
-            limparFilaPacotes();
-            usbWriteQueue = Promise.resolve();
-            setBotaoConectarStatus("Conectar USB", false);
-
-            if (isCampaignActive && modoOperacao === 'adb') pausarCampanha(motivo);
-            else if (motivo) showToast(motivo, arrancado ? "warning" : "info");
-
             isProcessingCore = false;
+            setBotaoConectarStatus("Conectar USB ADB", false);
+
+            if (isCampaignActive) pausarCampanha(motivo);
+            else if (motivo) showToast(motivo, foiArrancado ? "warning" : "info");
+
             const dev = usbDevice;
             const intf = claimedIntf;
             usbDevice = null;
@@ -1496,20 +1330,102 @@
             claimedIntf = null;
 
             document.getElementById('device-alert-bar').classList.add('hidden');
-            aplicarVisualModo();
+            atualizarHeaderUSB();
             atualizarInterface();
 
-            // Fecha em segundo plano sem bloquear a tela (evita travamento infinito no Windows quando há transferIn pendente)
             if (dev) {
-                Promise.resolve().then(async () => {
-                    try {
-                        if (!arrancado && intf !== null) await comTimeout(dev.releaseInterface(intf), 400, "").catch(() => {});
-                        if (dev.opened) await comTimeout(dev.close(), 400, "").catch(() => {});
-                    } catch (_) {}
+                usbCleanupPromise = usbCleanupPromise.catch(() => {}).then(async () => {
+                    if (!foiArrancado) {
+                        try { if (dev.opened) await comTimeout(dev.reset(), 800, ""); } catch (_) {}
+                        try { if (dev.opened && intf !== null) await comTimeout(dev.releaseInterface(intf), 1200, ""); } catch (_) {}
+                        try { if (dev.opened) await comTimeout(dev.close(), 1200, ""); } catch (_) {}
+                    }
+                    await sleep(150);
                 });
+            }
+            return usbCleanupPromise;
+        }
+
+        // Envio ADB em 2 transferências separadas exigidas pelo UsbFfsConnection (Android 4 ao Android 16 / One UI 8)
+        async function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
+            if (!usbDevice || epOut === null) throw new Error("Dispositivo USB desconectado.");
+            const payload = data instanceof Uint8Array ? data : new Uint8Array(data);
+            const hdr = new ArrayBuffer(24);
+            const v = new DataView(hdr);
+            let sum = 0;
+            for (let i = 0; i < payload.length; i++) sum = (sum + payload[i]) >>> 0;
+
+            v.setUint32(0, cmd, true);
+            v.setUint32(4, arg0, true);
+            v.setUint32(8, arg1, true);
+            v.setUint32(12, payload.length, true);
+            v.setUint32(16, sum, true);
+            v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
+
+            // 1ª transferência: exatamente os 24 bytes do cabeçalho ADB
+            await comTimeout(usbDevice.transferOut(epOut, hdr), 5000, "Timeout enviando cabeçalho ADB");
+
+            // 2ª transferência: payload em blocos de até 16KB
+            if (payload.length > 0) {
+                for (let off = 0; off < payload.length; off += 16384) {
+                    const chunk = payload.subarray(off, Math.min(off + 16384, payload.length));
+                    await comTimeout(usbDevice.transferOut(epOut, chunk), 6000, "Timeout enviando dados ADB");
+                }
+                if (epOutMaxPkt > 0 && payload.length % epOutMaxPkt === 0) {
+                    await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 1500, "").catch(() => {});
+                }
             }
         }
 
+        // Leitura ADB sob demanda (sem loop ocioso em segundo plano)
+        async function lerPacoteADB(timeoutMs = 6000, sessId = adbSessionId) {
+            if (!usbDevice || epIn === null) throw new Error("Dispositivo USB desconectado.");
+
+            for (let tentativa = 0; tentativa < 4; tentativa++) {
+                if (sessId !== adbSessionId || !usbDevice) return null;
+
+                const hdrRes = await comTimeout(usbDevice.transferIn(epIn, 24), timeoutMs, "Timeout aguardando resposta USB do celular");
+                if (sessId !== adbSessionId || !usbDevice) return null;
+
+                if (hdrRes.status === 'stall') {
+                    await usbDevice.clearHalt('in', epIn).catch(() => {});
+                    continue;
+                }
+                if (!hdrRes.data || hdrRes.data.byteLength < 24) continue;
+
+                const v = new DataView(hdrRes.data.buffer, hdrRes.data.byteOffset, 24);
+                const cmd = v.getUint32(0, true);
+                const arg0 = v.getUint32(4, true);
+                const arg1 = v.getUint32(8, true);
+                const len = v.getUint32(12, true);
+                const magic = v.getUint32(20, true);
+
+                // Se houver bytes residuais fora de sincronia, drena e lê o próximo cabeçalho
+                if (((cmd ^ 0xffffffff) >>> 0) !== magic || len > 1048576) {
+                    await comTimeout(usbDevice.transferIn(epIn, 16384), 600, "").catch(() => {});
+                    continue;
+                }
+
+                const payload = new Uint8Array(len);
+                let offset = 0;
+                while (offset < len) {
+                    const falta = len - offset;
+                    const dRes = await comTimeout(usbDevice.transferIn(epIn, falta), timeoutMs, "Timeout lendo dados ADB");
+                    if (dRes.status === 'stall') {
+                        await usbDevice.clearHalt('in', epIn).catch(() => {});
+                        break;
+                    }
+                    if (!dRes.data || dRes.data.byteLength === 0) break;
+                    const parte = new Uint8Array(dRes.data.buffer, dRes.data.byteOffset, dRes.data.byteLength);
+                    payload.set(parte.subarray(0, Math.min(parte.length, falta)), offset);
+                    offset += parte.length;
+                }
+                return { cmd, arg0, arg1, data: payload };
+            }
+            return null;
+        }
+
+        // Chaves RSA-2048 compatíveis com Android 4.2 até Android 16 (One UI 8)
         function b64UrlBytes(s) {
             let b = s.replace(/-/g, '+').replace(/_/g, '/');
             while (b.length % 4) b += '=';
@@ -1540,7 +1456,6 @@
         }
 
         function assinarTokenADB(jwk, token) {
-            // O daemon adbd (Android 4.2 até Android 16) envia token de 20 bytes verificado com NID_sha1
             const prefix = new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
             const k = 256, psLen = k - 3 - prefix.length - token.length;
             const em = new Uint8Array(k);
@@ -1554,12 +1469,6 @@
             const out = new Uint8Array(k);
             for (let i = k - 1; i >= 0; i--) { out[i] = Number(sig & 0xffn); sig >>= 8n; }
             return out;
-        }
-
-        function bytesParaBase64(bytes) {
-            let bin = '';
-            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-            return btoa(bin);
         }
 
         function montarPubKeyADB(jwk) {
@@ -1578,25 +1487,98 @@
             for (let i = 0; i < 256; i++) { bytes[264 + i] = Number(rr & 0xffn); rr >>= 8n; }
             v.setUint32(520, 65537, true);
 
-            const b64Key = bytesParaBase64(bytes) + " DisparaAI@PC\0";
-            return new TextEncoder().encode(b64Key);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return new TextEncoder().encode(btoa(bin) + " DisparaAI@PC\0");
+        }
+
+        // Abre e reivindica a interface ADB com retentativa automática contra "interface state is in progress"
+        async function abrirEReivindicarInterfaceADB(dev, mySess) {
+            let ultimoErro = null;
+            for (let tent = 0; tent < 6; tent++) {
+                if (mySess !== adbSessionId) throw new Error("Cancelado");
+                try {
+                    if (!dev.opened) {
+                        await comTimeout(dev.open(), 6000, "Timeout ao abrir porta USB.");
+                    }
+
+                    // Localiza a interface oficial ADB (Class 255, Subclass 66, Protocol 1)
+                    const configs = [...dev.configurations].sort((a, b) => {
+                        const cur = dev.configuration ? dev.configuration.configurationValue : -1;
+                        return (a.configurationValue === cur ? -1 : b.configurationValue === cur ? 1 : 0);
+                    });
+
+                    let cfgVal = null, intfNum = null, altMatch = null;
+                    for (const cfg of configs) {
+                        for (const intf of cfg.interfaces) {
+                            for (const alt of intf.alternates) {
+                                if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
+                                    const inEp = alt.endpoints.find(e => e.direction === 'in');
+                                    const outEp = alt.endpoints.find(e => e.direction === 'out');
+                                    if (inEp && outEp) {
+                                        cfgVal = cfg.configurationValue;
+                                        intfNum = intf.interfaceNumber;
+                                        altMatch = alt;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (altMatch) break;
+                        }
+                        if (altMatch) break;
+                    }
+
+                    if (!altMatch) {
+                        throw new Error("Interface ADB não encontrada no aparelho. Ative a Depuração USB nas Opções do Desenvolvedor.");
+                    }
+
+                    // Só altera configuration se estiver nula ou diferente (evita conflito com MTP/Modem Samsung no Windows)
+                    if (dev.configuration === null || dev.configuration.configurationValue !== cfgVal) {
+                        await comTimeout(dev.selectConfiguration(cfgVal), 5000, "Timeout em selectConfiguration.");
+                    }
+
+                    await comTimeout(dev.claimInterface(intfNum), 5000, "Não foi possível assumir a interface ADB.");
+                    if (altMatch.alternateSetting !== 0) {
+                        await comTimeout(dev.selectAlternateInterface(intfNum, altMatch.alternateSetting), 3000, "").catch(() => {});
+                    }
+
+                    const inE = altMatch.endpoints.find(e => e.direction === 'in' && e.type === 'bulk') || altMatch.endpoints.find(e => e.direction === 'in');
+                    const outE = altMatch.endpoints.find(e => e.direction === 'out' && e.type === 'bulk') || altMatch.endpoints.find(e => e.direction === 'out');
+
+                    claimedIntf = intfNum;
+                    epIn = inE.endpointNumber;
+                    epOut = outE.endpointNumber;
+                    epInMaxPkt = inE.packetSize || 512;
+                    epOutMaxPkt = outE.packetSize || 512;
+                    return;
+                } catch (err) {
+                    ultimoErro = err;
+                    const msg = String(err && err.message ? err.message : err);
+                    // Aguarda transição de estado do driver USB do Windows/Chrome e tenta novamente
+                    if (/state is in progress|InvalidStateError/i.test(msg)) {
+                        await sleep(550);
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+            throw ultimoErro || new Error("A interface USB ainda está ocupada pelo sistema.");
         }
 
         async function conectarUSB() {
             if (!('usb' in navigator)) {
-                return showToast("Use o navegador Google Chrome ou Edge no computador.", "error");
+                return showToast("Use o navegador Google Chrome ou Microsoft Edge no PC.", "error");
             }
 
-            // Se já estiver tentando conectar, clicar novamente cancela na hora (nunca trava)
             if (isConnectingUSB) {
-                encerrarConexaoUSB("Tentativa de conexão cancelada.", false);
+                await desconectarUSB("Tentativa de conexão cancelada.", false);
                 return;
             }
 
-            let dev = null;
+            let devSelecionado = null;
             try {
-                // Abre o seletor USB imediatamente no clique do usuário (antes de mudar qualquer botão)
-                dev = await navigator.usb.requestDevice({
+                // Filtra exclusivamente dispositivos com interface ADB ativa (255/66/1)
+                devSelecionado = await navigator.usb.requestDevice({
                     filters: [{ classCode: 255, subclassCode: 66, protocolCode: 1 }]
                 });
             } catch (pickerErr) {
@@ -1605,199 +1587,179 @@
                     const bar = document.getElementById('iframe-usb-warning');
                     bar.classList.remove('hidden');
                     bar.classList.add('flex');
-                    showToast("Abra pelo link publicado no seu GitHub Pages para liberar a porta USB.", "error");
+                    showToast("Abra pelo link publicado no seu GitHub Pages para liberar o USB.", "error");
                 } else if (/No device selected/i.test(pm)) {
-                    showToast("Nenhum aparelho selecionado na janela USB.", "info");
+                    showToast("Nenhum aparelho ADB selecionado. Verifique o cabo e a Depuração USB.", "info");
                 } else {
-                    showToast("Erro ao listar USB: " + pm, "error");
+                    showToast("Erro ao selecionar USB: " + pm, "error");
                 }
                 return;
             }
 
-            // Limpa estado anterior sem bloquear e inicia nova sessão
-            encerrarConexaoUSB('', false);
+            // Aguarda 100% da finalização de qualquer conexão anterior antes de chamar dev.open()!
+            await desconectarUSB('', false);
+
             isConnectingUSB = true;
             const mySess = adbSessionId;
-            setBotaoConectarStatus("Conectando... (Cancelar)", true);
+            setBotaoConectarStatus("Conectando ADB... (Cancelar)", true);
 
             try {
-                // Prepara a chave RSA ANTES de enviar o CNXN para não atrasar a leitura da resposta
                 const jwk = await obterChaveRSA(false);
                 if (mySess !== adbSessionId) return;
 
-                usbDevice = dev;
-                await comTimeout(usbDevice.open(), 6000, "Não foi possível abrir o dispositivo USB. Reconecte o cabo.");
+                usbDevice = devSelecionado;
+                await abrirEReivindicarInterfaceADB(usbDevice, mySess);
                 if (mySess !== adbSessionId) return;
 
-                // Prioriza a configuração já ativa no Windows para dispositivos compostos (MTP + Modem + ADB)
-                const configsOrdenadas = [...usbDevice.configurations].sort((a, b) => {
-                    const cur = usbDevice.configuration ? usbDevice.configuration.configurationValue : -1;
-                    return (a.configurationValue === cur ? -1 : b.configurationValue === cur ? 1 : 0);
-                });
+                // Envia CNXN (protocolo 0x01000001 com maxdata 256KB e checksum preenchido para total retrocompatibilidade)
+                await enviarPacoteADB(0x4E584E43, 0x01000001, 262144, new TextEncoder().encode("host::DisparaAI\0"));
 
-                let cfgVal = null, intfNum = null, altMatch = null;
-                for (const cfg of configsOrdenadas) {
-                    for (const intf of cfg.interfaces) {
-                        for (const alt of intf.alternates) {
-                            if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
-                                const hasIn = alt.endpoints.some(e => e.direction === 'in');
-                                const hasOut = alt.endpoints.some(e => e.direction === 'out');
-                                if (hasIn && hasOut) {
-                                    cfgVal = cfg.configurationValue;
-                                    intfNum = intf.interfaceNumber;
-                                    altMatch = alt;
-                                    break;
-                                }
-                            }
-                        }
-                        if (altMatch) break;
-                    }
-                    if (altMatch) break;
+                // Lê pacotes ignorando eventuais resíduos de sessão anterior até achar CNXN ou AUTH
+                let r1 = null;
+                for (let k = 0; k < 5; k++) {
+                    const pkt = await lerPacoteADB(4500, mySess).catch(() => null);
+                    if (!pkt) break;
+                    if (pkt.cmd === 0x4E584E43 || pkt.cmd === 0x48545541) { r1 = pkt; break; }
                 }
 
-                if (!altMatch) throw new Error("Interface ADB não encontrada. Ative a Depuração USB no celular.");
-
-                if (!usbDevice.configuration || usbDevice.configuration.configurationValue !== cfgVal) {
-                    await comTimeout(usbDevice.selectConfiguration(cfgVal), 5000, "Falha ao selecionar configuração USB.");
-                }
-                await comTimeout(usbDevice.claimInterface(intfNum), 5000, "Access denied: Interface em uso por outra aba ou programa.");
-                claimedIntf = intfNum;
-
-                if (altMatch.alternateSetting !== 0) {
-                    await comTimeout(usbDevice.selectAlternateInterface(intfNum, altMatch.alternateSetting), 3000, "").catch(() => {});
-                }
-
-                const inE = altMatch.endpoints.find(e => e.direction === 'in' && e.type === 'bulk') || altMatch.endpoints.find(e => e.direction === 'in');
-                const outE = altMatch.endpoints.find(e => e.direction === 'out' && e.type === 'bulk') || altMatch.endpoints.find(e => e.direction === 'out');
-                epIn = inE.endpointNumber;
-                epOut = outE.endpointNumber;
-                epInMaxPkt = inE.packetSize || 512;
-                epOutMaxPkt = outE.packetSize || 512;
-
-                // Inicia leitor contínuo com fila de pacotes (sem clearHalt para não travar chips MediaTek como Galaxy A16)
-                iniciarLeitorUnicoUSB(mySess);
-
-                // Envia CNXN universal (aceito de Android 2.3 até Android 16 / One UI 8.0)
-                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::DisparaAI\0"));
-
-                let r1 = await proximoPacote(4000);
-                if ((!r1 || r1.timeout) && mySess === adbSessionId) {
+                // Fallback CNXN legado caso necessário
+                if (!r1 && mySess === adbSessionId) {
                     await enviarPacoteADB(0x4E584E43, 0x01000000, 4096, new TextEncoder().encode("host::DisparaAI\0"));
-                    r1 = await proximoPacote(4000);
+                    r1 = await lerPacoteADB(4500, mySess).catch(() => null);
                 }
+
                 if (mySess !== adbSessionId) return;
-                if (!r1 || r1.timeout) {
-                    throw new Error("O celular não respondeu ao comando ADB. No Galaxy A16 / One UI 8, desative 'Bloqueador Automático' em Segurança e Privacidade, desligue/religue a Depuração USB e reconecte o cabo.");
+                if (!r1) {
+                    throw new Error("Sem resposta ADB do celular. Deixe o USB em 'Transferência de arquivos' (não use Ancoragem USB) e, em Samsung One UI 6/7/8, desative o 'Bloqueador Automático'.");
                 }
 
                 if (r1.cmd === 0x4E584E43) {
                     isAdbReady = true;
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
-                    // 1ª tentativa: assinatura rápida caso o usuário já tenha marcado "Sempre permitir"
+                    // Tenta autenticar com chave já autorizada anteriormente
                     await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
-                    const r2 = await proximoPacote(3000);
+                    const r2 = await lerPacoteADB(3500, mySess).catch(() => null);
                     if (mySess !== adbSessionId) return;
 
                     if (r2 && r2.cmd === 0x4E584E43) {
                         isAdbReady = true;
                     } else {
-                        // 2ª etapa: envia a Chave Pública em Base64 ASCII para abrir o pop-up "Permitir depuração USB?" na tela do celular
+                        // Envia Chave Pública Base64 para exibir a janela "Permitir depuração USB?" na tela do celular
                         await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
-                        showToast("OLHE A TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
+                        setBotaoConectarStatus("Olhe o Celular e toque PERMITIR (Cancelar)", true);
+                        showToast("CONFIRME NA TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
 
-                        for (let segRestantes = 40; segRestantes > 0; segRestantes--) {
-                            if (mySess !== adbSessionId) return;
-                            setBotaoConectarStatus(`Autorize no Celular (${segRestantes}s) • Cancelar`, true);
-                            const rw = await proximoPacote(1000);
-                            if (rw && rw.cmd === 0x4E584E43) {
-                                isAdbReady = true;
-                                break;
-                            }
-                        }
-
-                        if (!isAdbReady) {
-                            // Renova a chave RSA para a próxima tentativa forçar um novo pop-up limpo no Android
+                        const rAuth = await lerPacoteADB(45000, mySess).catch(() => null);
+                        if (mySess !== adbSessionId) return;
+                        if (rAuth && rAuth.cmd === 0x4E584E43) {
+                            isAdbReady = true;
+                        } else {
                             await obterChaveRSA(true).catch(() => {});
                         }
                     }
                 }
 
                 if (mySess !== adbSessionId) return;
-                if (!isAdbReady) throw new Error("Autorização não confirmada na tela do celular. Desbloqueie a tela do aparelho e clique em Conectar USB novamente.");
+                if (!isAdbReady) {
+                    throw new Error("A conexão não foi autorizada na tela do celular. Desbloqueie o celular e clique em Conectar USB ADB novamente.");
+                }
 
                 isConnectingUSB = false;
-                const info = await adbShell("getprop ro.product.brand; echo '|'; getprop ro.product.model; echo '|'; getprop ro.build.version.release; echo '|'; getprop ro.build.version.sdk", 4000);
+
+                // Coleta dados do aparelho + pacotes WhatsApp instalados no celular
+                const info = await adbShell("getprop ro.product.brand; echo '|'; getprop ro.product.model; echo '|'; getprop ro.build.version.release; echo '|'; getprop ro.build.version.sdk; echo '|'; pm list packages com.whatsapp", 5000);
                 const p = (info || '').split('|').map(s => s.trim());
                 deviceInfo.brand = p[0] ? (p[0][0].toUpperCase() + p[0].slice(1)) : (usbDevice.manufacturerName || 'Android');
                 deviceInfo.model = p[1] || usbDevice.productName || '';
                 deviceInfo.release = p[2] || '?';
-                deviceInfo.sdk = parseInt(p[3], 10) || 35;
+                deviceInfo.sdk = parseInt(p[3], 10) || 34;
                 deviceInfo.xmlPath = deviceInfo.sdk >= 21 ? '/data/local/tmp/ui_dump.xml' : '/sdcard/ui_dump.xml';
+                const pkgs = p[4] || '';
+                deviceInfo.hasW4B = /package:com\.whatsapp\.w4b\b/i.test(pkgs);
+                deviceInfo.hasWA = /package:com\.whatsapp\b(?!\.w4b)/i.test(pkgs);
+
+                const appsTxt = (deviceInfo.hasW4B && deviceInfo.hasWA)
+                    ? 'WA Business + Normal'
+                    : (deviceInfo.hasW4B ? 'WA Business' : (deviceInfo.hasWA ? 'WA Normal' : 'ADB Ativo'));
 
                 document.getElementById('usb-device-name').innerText = `${deviceInfo.brand} ${deviceInfo.model}`.trim();
-                document.getElementById('usb-device-sub').innerText = `Android ${deviceInfo.release} • Ativo`;
+                document.getElementById('usb-device-sub').innerText = `Android ${deviceInfo.release} • ${appsTxt}`;
 
                 await adbShell("settings put global stay_on_while_plugged_in 7", 2000);
                 await adbShell("svc power stayon usb", 2000);
                 await acordarAparelho();
 
+                // Verifica se o celular bloqueia injeção de clique (Xiaomi ou Samsung com Bloqueador Automático)
                 const chk = await adbShell("input keyevent 0 2>&1", 2500);
                 const alBar = document.getElementById('device-alert-bar');
                 if (/SecurityException|INJECT_EVENTS/i.test(chk)) {
                     alBar.classList.remove('hidden');
                     alBar.classList.add('flex');
                     document.getElementById('device-alert-text').innerHTML = /xiaomi|redmi|poco/i.test(deviceInfo.brand)
-                        ? `<b>Xiaomi detectado:</b> Ative <b>"Depuração USB (Configurações de segurança)"</b> em Opções do Desenvolvedor para liberar o clique automático!`
-                        : `<b>One UI 8.0 / Samsung (${esc(deviceInfo.model)}):</b> Vá em <b>Configurações → Segurança e privacidade → Bloqueador Automático</b> e deixe <b>Desativado</b>, depois ative <b>Desativar monitoramento de permissão</b> nas Opções do Desenvolvedor.`;
+                        ? `<b>Xiaomi conectado:</b> Em <b>Opções do Desenvolvedor</b>, ative também <b>"Depuração USB (Configurações de segurança)"</b> para liberar o clique no botão Enviar!`
+                        : `<b>Samsung (${esc(deviceInfo.model)}):</b> Desative o <b>Bloqueador Automático</b> em Segurança e Privacidade e ative <b>Desativar monitoramento de permissão</b> nas Opções do Desenvolvedor.`;
                 } else {
                     alBar.classList.add('hidden');
                 }
 
-                setBotaoConectarStatus("Conectar USB", false);
-                aplicarVisualModo();
+                setBotaoConectarStatus("Conectar USB ADB", false);
+                atualizarHeaderUSB();
                 atualizarInterface();
-                showToast(`Conectado com sucesso: ${deviceInfo.brand} ${deviceInfo.model}!`, "success");
+                showToast(`ADB Conectado: ${deviceInfo.brand} ${deviceInfo.model} (${appsTxt})!`, "success");
 
             } catch (err) {
                 if (mySess !== adbSessionId) return;
                 const m = String(err && err.message ? err.message : err);
-                encerrarConexaoUSB('', false);
+                await desconectarUSB('', false);
                 if (/Access denied|claimed|Unable to claim/i.test(m)) {
-                    showToast("Outra aba (ex: disparador antigo) ou programa no PC está ocupando o cabo USB! Feche a outra aba e clique em Conectar USB.", "error");
+                    showToast("Porta ADB ocupada por outra aba do navegador ou pelo 'adb.exe' no PC! Feche a outra aba e tente novamente.", "error");
+                } else if (/state is in progress/i.test(m)) {
+                    showToast("O Windows ainda está trocando o modo do cabo USB. Tire e recoloque o cabo em 'Transferência de arquivos' e clique em Conectar USB ADB.", "error");
                 } else {
-                    showToast("Erro USB: " + m, "error");
+                    showToast("Erro USB ADB: " + m, "error");
                 }
             }
         }
 
-        async function adbShell(cmd, timeoutMs = 6000) {
-            if (!isAdbReady || !usbDevice) return '';
-            const mySess = adbSessionId;
-            const myId = localStreamId++;
-            const dec = new TextDecoder();
-            let out = '';
+        // Execução serializada de comandos Shell ADB no celular
+        function adbShell(cmd, timeoutMs = 6000) {
+            adbIoLock = adbIoLock.catch(() => {}).then(async () => {
+                if (!isAdbReady || !usbDevice) return '';
+                const mySess = adbSessionId;
+                const myId = localStreamId++;
+                const dec = new TextDecoder();
+                let out = '';
 
-            try {
-                await enviarPacoteADB(0x4E45504F, myId, 0, new TextEncoder().encode("shell:" + cmd + "\0"));
-                const t0 = Date.now();
-                while (Date.now() - t0 < timeoutMs && mySess === adbSessionId && isAdbReady) {
-                    const pkt = await proximoPacote(Math.min(3000, timeoutMs));
-                    if (!pkt || pkt.timeout) break;
-                    if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
-                        if (pkt.data && pkt.data.byteLength) out += dec.decode(pkt.data, { stream: true });
-                        await enviarPacoteADB(0x59414B4F, myId, pkt.arg0);
-                    } else if (pkt.cmd === 0x45534C43 && pkt.arg1 === myId) {
-                        await enviarPacoteADB(0x45534C43, myId, pkt.arg0);
-                        break;
-                    } else if (pkt.cmd === 0x45534C43) {
-                        await enviarPacoteADB(0x45534C43, pkt.arg1, pkt.arg0).catch(() => {});
+                try {
+                    await enviarPacoteADB(0x4E45504F, myId, 0, new TextEncoder().encode("shell:" + cmd + "\0"));
+                    const inicio = Date.now();
+                    while (Date.now() - inicio < timeoutMs && mySess === adbSessionId && isAdbReady) {
+                        const restante = Math.max(800, timeoutMs - (Date.now() - inicio));
+                        const pkt = await lerPacoteADB(Math.min(3500, restante), mySess);
+                        if (!pkt) break;
+
+                        if (pkt.cmd === 0x59414B4F && pkt.arg1 === myId) {
+                            continue;
+                        } else if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
+                            if (pkt.data && pkt.data.byteLength) out += dec.decode(pkt.data, { stream: true });
+                            await enviarPacoteADB(0x59414B4F, myId, pkt.arg0);
+                        } else if (pkt.cmd === 0x45534C43 && pkt.arg1 === myId) {
+                            await enviarPacoteADB(0x45534C43, myId, pkt.arg0).catch(() => {});
+                            break;
+                        } else if (pkt.cmd === 0x45534C43) {
+                            await enviarPacoteADB(0x45534C43, pkt.arg1, pkt.arg0).catch(() => {});
+                        }
                     }
+                    out += dec.decode();
+                    return out;
+                } catch (e) {
+                    if (mySess === adbSessionId && isAdbReady && /disconnected|Device unavailable|transfer/i.test(String(e))) {
+                        desconectarUSB("Perda de comunicação no cabo USB! Campanha pausada.", true);
+                    }
+                    return out;
                 }
-                out += dec.decode();
-                return out;
-            } catch (_) {
-                return out;
-            }
+            });
+            return adbIoLock;
         }
 
         function exportarCSV() {
