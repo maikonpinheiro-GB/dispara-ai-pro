@@ -477,8 +477,10 @@
         let epOutMaxPkt = 512;
         let claimedIntf = null;
         let isAdbReady = false;
+        let isConnectingUSB = false;
         let adbSessionId = 0;
         let localStreamId = 1;
+        let incomingPacketQueue = [];
         let packetWaiters = [];
         let usbByteBuffer = new Uint8Array(0);
         let usbWriteQueue = Promise.resolve();
@@ -1317,13 +1319,28 @@
         }
 
         // =====================================================================
-        // MOTOR WEBUSB ADB SERIALIZADO (BUFFER CONTÍNUO ANTI-QUEDA GITHUB PAGES)
+        // MOTOR WEBUSB ADB SERIALIZADO (ANTI-TRAVAMENTO + ANDROID 4 AO 16+)
         // =====================================================================
-        function setBotaoConectarStatus(texto, desabilitado = false) {
+        function comTimeout(promise, ms, msgErro) {
+            return new Promise((resolve, reject) => {
+                const t = setTimeout(() => reject(new Error(msgErro || "Tempo limite USB esgotado.")), ms);
+                promise.then(
+                    val => { clearTimeout(t); resolve(val); },
+                    err => { clearTimeout(t); reject(err); }
+                );
+            });
+        }
+
+        function setBotaoConectarStatus(texto, modoCancelar = false) {
             const btn = document.getElementById('btn-conectar');
             const lbl = document.getElementById('btn-conectar-label');
             if (lbl) lbl.innerText = texto;
-            if (btn) btn.disabled = desabilitado;
+            if (btn) {
+                btn.disabled = false;
+                btn.className = modoCancelar
+                    ? "btn-clean bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2"
+                    : "btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2";
+            }
         }
 
         function entregarPacoteFila(pkt) {
@@ -1331,11 +1348,16 @@
                 const w = packetWaiters.shift();
                 clearTimeout(w.timer);
                 w.resolve(pkt);
+            } else {
+                // Guarda pacotes rápidos (como AUTH em 1ms) para nunca serem perdidos
+                if (incomingPacketQueue.length > 512) incomingPacketQueue.shift();
+                incomingPacketQueue.push(pkt);
             }
         }
 
         function limparFilaPacotes() {
             usbByteBuffer = new Uint8Array(0);
+            incomingPacketQueue = [];
             while (packetWaiters.length > 0) {
                 const w = packetWaiters.shift();
                 clearTimeout(w.timer);
@@ -1344,6 +1366,9 @@
         }
 
         function proximoPacote(timeoutMs = 10000) {
+            if (incomingPacketQueue.length > 0) {
+                return Promise.resolve(incomingPacketQueue.shift());
+            }
             return new Promise(resolve => {
                 const w = {
                     resolve,
@@ -1370,11 +1395,13 @@
         }
 
         async function lerBytesExatosUSB(qtd, sessId) {
-            // Múltiplo exato de 512 (USB 2.0) e 1024 (USB 3.x) evita erro Babble no Windows/Chrome
-            const blocoLeitura = Math.max(16384, epInMaxPkt * 16);
+            const pktSize = epInMaxPkt || 512;
             while (usbByteBuffer.length < qtd) {
                 if (sessId !== adbSessionId || !usbDevice || epIn === null) throw new Error("USB encerrado");
-                const res = await usbDevice.transferIn(epIn, blocoLeitura);
+                const faltam = qtd - usbByteBuffer.length;
+                // Múltiplo exato do packetSize da porta: completa na hora tanto em pacotes curtos quanto em blocos de 4096 bytes
+                const reqLen = Math.max(pktSize, Math.ceil(faltam / pktSize) * pktSize);
+                const res = await usbDevice.transferIn(epIn, reqLen);
                 if (sessId !== adbSessionId) throw new Error("USB encerrado");
                 if (res.status === 'stall' && usbDevice) {
                     await usbDevice.clearHalt('in', epIn).catch(() => {});
@@ -1402,7 +1429,6 @@
                     const len = v.getUint32(12, true);
                     const magic = v.getUint32(20, true);
 
-                    // Valida integridade do cabeçalho ADB
                     if (((cmd ^ 0xffffffff) >>> 0) !== magic || len > 1048576) {
                         usbByteBuffer = new Uint8Array(0);
                         continue;
@@ -1414,7 +1440,7 @@
                     }
                     entregarPacoteFila({ cmd, arg0, arg1, data });
                 } catch (_) {
-                    if (sessId === adbSessionId) {
+                    if (sessId === adbSessionId && isAdbReady) {
                         encerrarConexaoUSB("Conexão USB perdida! Sessão anulada com segurança.", true);
                     }
                     break;
@@ -1423,32 +1449,37 @@
         }
 
         function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
+            const payload = data instanceof Uint8Array ? data : new Uint8Array(data);
             usbWriteQueue = usbWriteQueue.catch(() => {}).then(async () => {
                 if (!usbDevice || epOut === null) throw new Error("USB desconectado");
-                const pkt = new Uint8Array(24 + data.length);
-                const v = new DataView(pkt.buffer);
+                const hdr = new ArrayBuffer(24);
+                const v = new DataView(hdr);
                 let sum = 0;
-                for (let i = 0; i < data.length; i++) sum = (sum + data[i]) >>> 0;
+                for (let i = 0; i < payload.length; i++) sum = (sum + payload[i]) >>> 0;
                 v.setUint32(0, cmd, true);
                 v.setUint32(4, arg0, true);
                 v.setUint32(8, arg1, true);
-                v.setUint32(12, data.length, true);
+                v.setUint32(12, payload.length, true);
                 v.setUint32(16, sum, true);
                 v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
-                if (data.length > 0) pkt.set(data, 24);
 
-                // Envia cabeçalho + payload em uma única transferência (obrigatório para drivers Samsung/Android 16)
-                await usbDevice.transferOut(epOut, pkt);
-                if (epOutMaxPkt > 0 && pkt.length % epOutMaxPkt === 0) {
-                    await usbDevice.transferOut(epOut, new Uint8Array(0)).catch(() => {});
+                // Obrigatório no Android FunctionFS (Samsung One UI 8, Xiaomi e antigos):
+                // 1º transferOut com 24 bytes do cabeçalho, 2º transferOut separado com os dados
+                await comTimeout(usbDevice.transferOut(epOut, hdr), 5000, "Timeout ao enviar cabeçalho USB");
+                if (payload.length > 0) {
+                    await comTimeout(usbDevice.transferOut(epOut, payload), 8000, "Timeout ao enviar payload USB");
+                    if (epOutMaxPkt > 0 && payload.length % epOutMaxPkt === 0) {
+                        await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 2000, "Timeout ZLP").catch(() => {});
+                    }
                 }
             });
             return usbWriteQueue;
         }
 
-        async function encerrarConexaoUSB(motivo, arrancado) {
+        function encerrarConexaoUSB(motivo, arrancado) {
             adbSessionId++;
             isAdbReady = false;
+            isConnectingUSB = false;
             limparFilaPacotes();
             usbWriteQueue = Promise.resolve();
             setBotaoConectarStatus("Conectar USB", false);
@@ -1464,15 +1495,19 @@
             epOut = null;
             claimedIntf = null;
 
-            if (dev) {
-                try {
-                    if (!arrancado && intf !== null) await dev.releaseInterface(intf).catch(() => {});
-                    if (dev.opened) await dev.close().catch(() => {});
-                } catch (_) {}
-            }
             document.getElementById('device-alert-bar').classList.add('hidden');
             aplicarVisualModo();
             atualizarInterface();
+
+            // Fecha em segundo plano sem bloquear a tela (evita travamento infinito no Windows quando há transferIn pendente)
+            if (dev) {
+                Promise.resolve().then(async () => {
+                    try {
+                        if (!arrancado && intf !== null) await comTimeout(dev.releaseInterface(intf), 400, "").catch(() => {});
+                        if (dev.opened) await comTimeout(dev.close(), 400, "").catch(() => {});
+                    } catch (_) {}
+                });
+            }
         }
 
         function b64UrlBytes(s) {
@@ -1490,9 +1525,11 @@
             return r;
         }
 
-        async function obterChaveRSA() {
-            const s = getStore(RSA_KEY_STORE);
-            if (s) { try { const j = JSON.parse(s); if (j.n && j.d) return j; } catch (_) {} }
+        async function obterChaveRSA(forcarNova = false) {
+            if (!forcarNova) {
+                const s = getStore(RSA_KEY_STORE);
+                if (s) { try { const j = JSON.parse(s); if (j.n && j.d) return j; } catch (_) {} }
+            }
             const kp = await crypto.subtle.generateKey(
                 { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-1" },
                 true, ["sign", "verify"]
@@ -1502,11 +1539,9 @@
             return jwk;
         }
 
-        function assinarTokenADB(jwk, token, useSha256 = false) {
-            // Android 14/15/16 (One UI 7/8 - Galaxy A16) aceita PKCS#1 v1.5 SHA-256; Androids antigos usam SHA-1
-            const prefix = useSha256
-                ? new Uint8Array([0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20])
-                : new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
+        function assinarTokenADB(jwk, token) {
+            // O daemon adbd (Android 4.2 até Android 16) envia token de 20 bytes verificado com NID_sha1
+            const prefix = new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
             const k = 256, psLen = k - 3 - prefix.length - token.length;
             const em = new Uint8Array(k);
             em[0] = 0; em[1] = 1;
@@ -1543,9 +1578,7 @@
             for (let i = 0; i < 256; i++) { bytes[264 + i] = Number(rr & 0xffn); rr >>= 8n; }
             v.setUint32(520, 65537, true);
 
-            // PADRÃO OFICIAL DO DAEMON ADBD (Android 4.2 até Android 16 / One UI 8):
-            // Os 524 bytes da estrutura RSAPublicKey DEVEM ir codificados em Base64 ASCII + " user@host\0"
-            const b64Key = bytesParaBase64(bytes) + " DisparaAI@GitHub\0";
+            const b64Key = bytesParaBase64(bytes) + " DisparaAI@PC\0";
             return new TextEncoder().encode(b64Key);
         }
 
@@ -1554,23 +1587,49 @@
                 return showToast("Use o navegador Google Chrome ou Edge no computador.", "error");
             }
 
-            await encerrarConexaoUSB('', false);
+            // Se já estiver tentando conectar, clicar novamente cancela na hora (nunca trava)
+            if (isConnectingUSB) {
+                encerrarConexaoUSB("Tentativa de conexão cancelada.", false);
+                return;
+            }
+
+            let dev = null;
+            try {
+                // Abre o seletor USB imediatamente no clique do usuário (antes de mudar qualquer botão)
+                dev = await navigator.usb.requestDevice({
+                    filters: [{ classCode: 255, subclassCode: 66, protocolCode: 1 }]
+                });
+            } catch (pickerErr) {
+                const pm = String(pickerErr && pickerErr.message ? pickerErr.message : pickerErr);
+                if (/permissions policy|disallowed|SecurityError/i.test(pm) && window.self !== window.top) {
+                    const bar = document.getElementById('iframe-usb-warning');
+                    bar.classList.remove('hidden');
+                    bar.classList.add('flex');
+                    showToast("Abra pelo link publicado no seu GitHub Pages para liberar a porta USB.", "error");
+                } else if (/No device selected/i.test(pm)) {
+                    showToast("Nenhum aparelho selecionado na janela USB.", "info");
+                } else {
+                    showToast("Erro ao listar USB: " + pm, "error");
+                }
+                return;
+            }
+
+            // Limpa estado anterior sem bloquear e inicia nova sessão
+            encerrarConexaoUSB('', false);
+            isConnectingUSB = true;
             const mySess = adbSessionId;
+            setBotaoConectarStatus("Conectando... (Cancelar)", true);
 
             try {
-                // Aceita Samsung (2010 a 2026), Xiaomi/Redmi/POCO, Motorola e todos os Androids com ADB
-                const dev = await navigator.usb.requestDevice({
-                    filters: [
-                        { classCode: 255, subclassCode: 66, protocolCode: 1 },
-                        { classCode: 255, subclassCode: 66 }
-                    ]
-                });
+                // Prepara a chave RSA ANTES de enviar o CNXN para não atrasar a leitura da resposta
+                const jwk = await obterChaveRSA(false);
+                if (mySess !== adbSessionId) return;
 
-                setBotaoConectarStatus("Conectando...", true);
                 usbDevice = dev;
-                await usbDevice.open();
+                await comTimeout(usbDevice.open(), 6000, "Não foi possível abrir o dispositivo USB. Reconecte o cabo.");
+                if (mySess !== adbSessionId) return;
 
-                // Prioriza a configuração atualmente ativa do Windows/Android para não derrubar o driver USB
+                // Prioriza a configuração já ativa no Windows para dispositivos compostos (MTP + Modem + ADB)
                 const configsOrdenadas = [...usbDevice.configurations].sort((a, b) => {
                     const cur = usbDevice.configuration ? usbDevice.configuration.configurationValue : -1;
                     return (a.configurationValue === cur ? -1 : b.configurationValue === cur ? 1 : 0);
@@ -1580,89 +1639,93 @@
                 for (const cfg of configsOrdenadas) {
                     for (const intf of cfg.interfaces) {
                         for (const alt of intf.alternates) {
-                            if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && (alt.interfaceProtocol === 1 || alt.endpoints.length >= 2)) {
+                            if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
                                 const hasIn = alt.endpoints.some(e => e.direction === 'in');
                                 const hasOut = alt.endpoints.some(e => e.direction === 'out');
                                 if (hasIn && hasOut) {
                                     cfgVal = cfg.configurationValue;
                                     intfNum = intf.interfaceNumber;
                                     altMatch = alt;
-                                    if (alt.interfaceProtocol === 1) break;
+                                    break;
                                 }
                             }
                         }
-                        if (altMatch && altMatch.interfaceProtocol === 1) break;
+                        if (altMatch) break;
                     }
-                    if (altMatch && altMatch.interfaceProtocol === 1) break;
+                    if (altMatch) break;
                 }
 
-                if (!altMatch) throw new Error("Ative a Depuração USB nas Opções do Desenvolvedor do celular.");
+                if (!altMatch) throw new Error("Interface ADB não encontrada. Ative a Depuração USB no celular.");
 
                 if (!usbDevice.configuration || usbDevice.configuration.configurationValue !== cfgVal) {
-                    await usbDevice.selectConfiguration(cfgVal);
+                    await comTimeout(usbDevice.selectConfiguration(cfgVal), 5000, "Falha ao selecionar configuração USB.");
                 }
-                await usbDevice.claimInterface(intfNum);
+                await comTimeout(usbDevice.claimInterface(intfNum), 5000, "Access denied: Interface em uso por outra aba ou programa.");
                 claimedIntf = intfNum;
 
                 if (altMatch.alternateSetting !== 0) {
-                    await usbDevice.selectAlternateInterface(intfNum, altMatch.alternateSetting).catch(() => {});
+                    await comTimeout(usbDevice.selectAlternateInterface(intfNum, altMatch.alternateSetting), 3000, "").catch(() => {});
                 }
 
-                const inE = altMatch.endpoints.find(e => e.direction === 'in');
-                const outE = altMatch.endpoints.find(e => e.direction === 'out');
+                const inE = altMatch.endpoints.find(e => e.direction === 'in' && e.type === 'bulk') || altMatch.endpoints.find(e => e.direction === 'in');
+                const outE = altMatch.endpoints.find(e => e.direction === 'out' && e.type === 'bulk') || altMatch.endpoints.find(e => e.direction === 'out');
                 epIn = inE.endpointNumber;
                 epOut = outE.endpointNumber;
                 epInMaxPkt = inE.packetSize || 512;
                 epOutMaxPkt = outE.packetSize || 512;
 
-                await usbDevice.clearHalt('in', epIn).catch(() => {});
-                await usbDevice.clearHalt('out', epOut).catch(() => {});
-
-                // Inicia leitor contínuo sem concorrência
+                // Inicia leitor contínuo com fila de pacotes (sem clearHalt para não travar chips MediaTek como Galaxy A16)
                 iniciarLeitorUnicoUSB(mySess);
 
-                // Inicia handshake padrão ADB (compatível com Android 2010 até Android 16+ / One UI 8.0)
-                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::features=shell_v2,cmd\0"));
-                const jwk = await obterChaveRSA();
+                // Envia CNXN universal (aceito de Android 2.3 até Android 16 / One UI 8.0)
+                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::DisparaAI\0"));
 
-                let r1 = await proximoPacote(5000);
-                if (!r1 || r1.timeout) {
-                    // Fallback para aparelhos muito antigos (Android 4.x / 5.x)
-                    await enviarPacoteADB(0x4E584E43, 0x01000000, 262144, new TextEncoder().encode("host::DisparaAI\0"));
-                    r1 = await proximoPacote(5000);
+                let r1 = await proximoPacote(4000);
+                if ((!r1 || r1.timeout) && mySess === adbSessionId) {
+                    await enviarPacoteADB(0x4E584E43, 0x01000000, 4096, new TextEncoder().encode("host::DisparaAI\0"));
+                    r1 = await proximoPacote(4000);
                 }
-                if (!r1 || r1.timeout) throw new Error("Celular não respondeu. No Samsung, desative o 'Bloqueador Automático' em Segurança e Privacidade e reconecte o cabo.");
+                if (mySess !== adbSessionId) return;
+                if (!r1 || r1.timeout) {
+                    throw new Error("O celular não respondeu ao comando ADB. No Galaxy A16 / One UI 8, desative 'Bloqueador Automático' em Segurança e Privacidade, desligue/religue a Depuração USB e reconecte o cabo.");
+                }
 
                 if (r1.cmd === 0x4E584E43) {
                     isAdbReady = true;
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
-                    // Tenta primeiro com a chave já salva (caso o usuário já tenha marcado "Sempre permitir")
-                    const token32 = r1.data && r1.data.length === 32;
-                    await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data, token32));
-                    const r2 = await proximoPacote(2500);
+                    // 1ª tentativa: assinatura rápida caso o usuário já tenha marcado "Sempre permitir"
+                    await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
+                    const r2 = await proximoPacote(3000);
+                    if (mySess !== adbSessionId) return;
+
                     if (r2 && r2.cmd === 0x4E584E43) {
                         isAdbReady = true;
-                    } else if (r2 && r2.cmd === 0x48545541 && r2.arg0 === 1) {
-                        await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r2.data, !token32));
-                        const r3 = await proximoPacote(2500);
-                        if (r3 && r3.cmd === 0x4E584E43) isAdbReady = true;
-                    }
-
-                    if (!isAdbReady) {
-                        // Envia chave pública em Base64 ASCII para acionar o pop-up na tela do Android 16 / Galaxy A16
-                        setBotaoConectarStatus("Autorize no Celular...", true);
+                    } else {
+                        // 2ª etapa: envia a Chave Pública em Base64 ASCII para abrir o pop-up "Permitir depuração USB?" na tela do celular
                         await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
                         showToast("OLHE A TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
-                        for (let t = 0; t < 15; t++) {
+
+                        for (let segRestantes = 40; segRestantes > 0; segRestantes--) {
                             if (mySess !== adbSessionId) return;
-                            const rw = await proximoPacote(4000);
-                            if (rw && rw.cmd === 0x4E584E43) { isAdbReady = true; break; }
+                            setBotaoConectarStatus(`Autorize no Celular (${segRestantes}s) • Cancelar`, true);
+                            const rw = await proximoPacote(1000);
+                            if (rw && rw.cmd === 0x4E584E43) {
+                                isAdbReady = true;
+                                break;
+                            }
+                        }
+
+                        if (!isAdbReady) {
+                            // Renova a chave RSA para a próxima tentativa forçar um novo pop-up limpo no Android
+                            await obterChaveRSA(true).catch(() => {});
                         }
                     }
                 }
 
-                if (!isAdbReady) throw new Error("Autorização não confirmada na tela do celular.");
+                if (mySess !== adbSessionId) return;
+                if (!isAdbReady) throw new Error("Autorização não confirmada na tela do celular. Desbloqueie a tela do aparelho e clique em Conectar USB novamente.");
 
+                isConnectingUSB = false;
                 const info = await adbShell("getprop ro.product.brand; echo '|'; getprop ro.product.model; echo '|'; getprop ro.build.version.release; echo '|'; getprop ro.build.version.sdk", 4000);
                 const p = (info || '').split('|').map(s => s.trim());
                 deviceInfo.brand = p[0] ? (p[0][0].toUpperCase() + p[0].slice(1)) : (usbDevice.manufacturerName || 'Android');
@@ -1696,16 +1759,12 @@
                 showToast(`Conectado com sucesso: ${deviceInfo.brand} ${deviceInfo.model}!`, "success");
 
             } catch (err) {
+                if (mySess !== adbSessionId) return;
                 const m = String(err && err.message ? err.message : err);
-                await encerrarConexaoUSB('', false);
-                if (/permissions policy|disallowed|SecurityError/i.test(m) && window.self !== window.top) {
-                    const bar = document.getElementById('iframe-usb-warning');
-                    bar.classList.remove('hidden');
-                    bar.classList.add('flex');
-                    showToast("Baixe o index.html e abra pelo link do seu GitHub Pages para liberar a porta USB!", "error");
-                } else if (/Access denied|claimed|Unable to claim/i.test(m)) {
-                    showToast("Outra aba (como o disparador antigo) ou programa está usando o celular! Feche a outra aba e clique em Conectar USB.", "error");
-                } else if (!/No device selected/i.test(m)) {
+                encerrarConexaoUSB('', false);
+                if (/Access denied|claimed|Unable to claim/i.test(m)) {
+                    showToast("Outra aba (ex: disparador antigo) ou programa no PC está ocupando o cabo USB! Feche a outra aba e clique em Conectar USB.", "error");
+                } else {
                     showToast("Erro USB: " + m, "error");
                 }
             }
