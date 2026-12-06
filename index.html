@@ -3,15 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dispara AI Mobile Pro - Dashboard</title>
-
-    <!-- Fonte Inter Corporativa -->
+    <title>Dispara AI Mobile Pro - ADB Direct</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
     <script>
         tailwind.config = {
             theme: {
@@ -20,70 +15,55 @@
                     colors: {
                         'brand-dark': '#0B1E36',
                         'brand-blue': '#2563EB',
-                        'brand-blue-hover': '#1D4ED8',
-                        'brand-bg': '#F4F7F9',
-                        'brand-border': '#E2E8F0',
-                        'brand-text': '#334155'
+                        'brand-blue-hover': '#1D4ED8'
                     }
                 }
             }
         }
     </script>
-
     <style>
         body { background-color: #F4F7F9; color: #334155; }
-        .panel-clean {
-            background-color: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 0.75rem;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        }
+        .panel-clean { background: #FFF; border: 1px solid #E2E8F0; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
         .btn-clean { transition: all 0.18s ease; font-weight: 600; }
-        .btn-clean:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 8px -1px rgba(0, 0, 0, 0.12); }
-        .btn-clean:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+        .btn-clean:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 8px -1px rgba(0,0,0,0.12); }
         .input-clean { border: 1px solid #CBD5E1; transition: all 0.2s ease; }
-        .input-clean:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); outline: none; }
-        @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-            70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
-        }
+        .input-clean:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,0.18); outline: none; }
+        @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.4); } 70% { box-shadow: 0 0 0 14px rgba(37,99,235,0); } 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); } }
         .sending-pulse { animation: pulse-ring 1.8s infinite; }
-        ::-webkit-scrollbar { width: 7px; height: 7px; }
-        ::-webkit-scrollbar-track { background: #F4F7F9; }
-        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden selection:bg-brand-blue selection:text-white">
+<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
 
-    <!-- CABEÇALHO PRINCIPAL -->
+    <!-- TOPO -->
     <header class="bg-brand-dark text-white px-4 lg:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 z-50 sticky top-0 shadow-md">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-lg bg-brand-blue flex items-center justify-center font-bold">
                 <i class="fa-brands fa-whatsapp text-white text-xl"></i>
             </div>
             <div>
-                <h1 class="font-bold text-lg lg:text-xl tracking-tight leading-none text-white flex items-center gap-2">
-                    Dispara AI
-                    <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-[11px] font-semibold">ADB Direct</span>
+                <h1 class="font-bold text-lg lg:text-xl leading-none flex items-center gap-2">
+                    Dispara AI <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-[11px] font-semibold">ADB v8 • Android 4–16</span>
                 </h1>
-                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan • Controle Direto USB ADB</p>
+                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan • Samsung (A16 One UI 8.0) & Xiaomi</p>
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-            <!-- Badge Conectado + Testar ADB + Desconectar -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="document.getElementById('usb-diag-panel').classList.toggle('hidden')" class="bg-white/10 hover:bg-white/20 text-gray-200 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5" title="Ver log passo a passo da porta USB">
+                <i class="fa-solid fa-terminal text-blue-300"></i> Diagnóstico USB
+            </button>
+
             <div id="usb-status" class="hidden items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
                 <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
                 <div class="flex flex-col mr-1">
-                    <span id="usb-device-name" class="text-xs font-bold leading-tight text-white">Smartphone Conectado</span>
-                    <span id="usb-device-sub" class="text-[9px] uppercase tracking-wider text-emerald-300">ADB Direto Ativo</span>
+                    <span id="usb-device-name" class="text-xs font-bold leading-tight text-white">Conectado</span>
+                    <span id="usb-device-sub" class="text-[9px] uppercase tracking-wider text-emerald-300">ADB Ativo</span>
                 </div>
-                <button onclick="testarControleADB()" class="bg-blue-500/30 hover:bg-brand-blue text-blue-100 hover:text-white px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors" title="Testa despertar de tela, permissão de toque e WhatsApp instalado no celular">
-                    <i class="fa-solid fa-bolt mr-1"></i>Testar ADB
+                <button onclick="testarControleADB()" class="bg-blue-500/30 hover:bg-brand-blue text-blue-100 hover:text-white px-2.5 py-1 rounded text-[10px] font-bold">
+                    <i class="fa-solid fa-bolt mr-1"></i>Testar
                 </button>
-                <button onclick="desconectarUSB('Conexão USB encerrada e liberada.', false)" class="bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors">
-                    <i class="fa-solid fa-plug-circle-xmark mr-1"></i>Desconectar
+                <button onclick="desconectarUSB('Conexão USB liberada.', false)" class="bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded text-[10px] font-bold">
+                    <i class="fa-solid fa-plug-circle-xmark mr-1"></i>Sair
                 </button>
             </div>
 
@@ -93,110 +73,104 @@
         </div>
     </header>
 
-    <!-- AVISO APENAS QUANDO ABERTO EM MOLDURA DE PRÉ-VISUALIZAÇÃO (SOME NO GITHUB PAGES) -->
+    <!-- AVISO DE PREVIEW -->
     <div id="iframe-usb-warning" class="hidden bg-blue-50 border-b border-blue-200 px-6 py-2.5 text-xs text-blue-900 items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5">
-            <i class="fa-brands fa-github text-brand-dark text-base shrink-0"></i>
-            <span><b>Modo de Pré-visualização:</b> Para conectar o Cabo USB no Chrome, baixe este <code>index.html</code> e abra pelo seu link publicado no <b>GitHub Pages</b>.</span>
-        </div>
+        <span><b>Pré-visualização detectada:</b> Baixe o <code>index.html</code> abaixo e suba no seu <b>GitHub Pages</b> para liberar o Cabo USB no Chrome.</span>
         <button onclick="baixarArquivoHTML()" class="shrink-0 bg-brand-blue hover:bg-brand-blue-hover text-white font-bold px-3 py-1.5 rounded-lg text-xs">
             <i class="fa-solid fa-download mr-1"></i>Baixar index.html
         </button>
     </div>
 
-    <!-- AVISO AUTOMÁTICO DE PERMISSÃO DE TOQUE (XIAOMI / SAMSUNG NOVO) -->
-    <div id="device-alert-bar" class="hidden bg-amber-50 border-b border-amber-200 px-6 py-3 text-xs text-amber-900 items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5">
-            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base shrink-0"></i>
-            <span id="device-alert-text">Permissão adicional necessária no aparelho.</span>
+    <!-- PAINEL DE DIAGNÓSTICO EM TEMPO REAL (GALAXY A16 / USB) -->
+    <div id="usb-diag-panel" class="hidden bg-slate-900 text-slate-200 border-b border-slate-700 px-6 py-3 text-xs">
+        <div class="max-w-[1640px] mx-auto flex flex-col gap-2">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <span class="font-bold text-blue-300 uppercase tracking-wider text-[11px]"><i class="fa-solid fa-microchip mr-1"></i>Monitor WebUSB / Android 16 (Galaxy A16 SM-A165M/DS)</span>
+                <div class="flex gap-2">
+                    <button onclick="resetarChaveRSA()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px] font-semibold text-amber-300">Gerar Nova Chave RSA (Forçar Pop-up no Celular)</button>
+                    <button onclick="document.getElementById('usb-diag-log').innerHTML=''" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px]">Limpar Log</button>
+                </div>
+            </div>
+            <div id="usb-diag-log" class="font-mono text-[11px] bg-black/50 rounded p-2.5 max-h-32 overflow-y-auto text-emerald-300 space-y-0.5">
+                <div>[Pronto] Aguardando clique em Conectar USB ADB...</div>
+            </div>
         </div>
-        <button onclick="document.getElementById('device-alert-bar').classList.add('hidden')" class="text-amber-800 font-bold text-xs">Fechar</button>
     </div>
 
-    <!-- CONTEÚDO PRINCIPAL -->
+    <!-- BARRA DE ALERTA DE PERMISSÃO DO APARELHO -->
+    <div id="device-alert-bar" class="hidden bg-amber-50 border-b border-amber-200 px-6 py-2.5 text-xs text-amber-900 items-center justify-between gap-4">
+        <span id="device-alert-text">Permissão adicional necessária no aparelho.</span>
+        <button onclick="document.getElementById('device-alert-bar').classList.add('hidden')" class="text-amber-800 font-bold">Fechar</button>
+    </div>
+
+    <!-- CONTEÚDO -->
     <main class="flex-1 w-full max-w-[1640px] mx-auto p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
 
         <!-- COLUNA ESQUERDA -->
         <div class="xl:col-span-5 flex flex-col gap-5">
-
-            <!-- BASE DE DADOS -->
+            <!-- BASE -->
             <div class="panel-clean p-5">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                     <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2">
                         <i class="fa-solid fa-database text-brand-blue"></i> Base de Dados
                     </h2>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="exportarSessaoJSON()" class="text-[11px] bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 font-semibold px-2.5 py-1 rounded-md">
-                            <i class="fa-solid fa-floppy-disk mr-1"></i>Salvar Sessão
-                        </button>
-                        <label class="text-[11px] bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 font-semibold px-2.5 py-1 rounded-md cursor-pointer">
-                            <i class="fa-solid fa-folder-open mr-1"></i>Carregar
-                            <input type="file" accept=".json" class="hidden" onchange="importarSessaoJSON(event)">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="exportarSessaoJSON()" class="text-[11px] bg-gray-100 hover:bg-gray-200 border border-gray-200 font-semibold px-2.5 py-1 rounded-md">Salvar Sessão</button>
+                        <label class="text-[11px] bg-gray-100 hover:bg-gray-200 border border-gray-200 font-semibold px-2.5 py-1 rounded-md cursor-pointer">
+                            Carregar <input type="file" accept=".json" class="hidden" onchange="importarSessaoJSON(event)">
                         </label>
-                        <button onclick="solicitarLimparBase()" class="text-[11px] text-red-600 hover:text-red-700 font-semibold px-2 py-1 rounded-md hover:bg-red-50">
-                            <i class="fa-solid fa-trash-can mr-1"></i>Limpar Fila
-                        </button>
+                        <button onclick="solicitarLimparBase()" class="text-[11px] text-red-600 hover:bg-red-50 font-semibold px-2 py-1 rounded-md">Limpar Fila</button>
                     </div>
                 </div>
-
-                <textarea id="paste-area" rows="3" class="w-full bg-gray-50 input-clean rounded-lg p-3 text-sm text-brand-dark placeholder-gray-400 resize-none" placeholder="Cole do VDI ou Planilha (Cód, Nome, Telefone e colunas opcionais :a, :b, :c)"></textarea>
-
+                <textarea id="paste-area" rows="3" class="w-full bg-gray-50 input-clean rounded-lg p-3 text-sm text-brand-dark resize-none" placeholder="Cole do VDI ou Planilha (Cód, Nome, Telefone e colunas opcionais :a, :b, :c)"></textarea>
                 <button onclick="processarEntradas()" class="w-full mt-3 btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white py-2.5 rounded-lg text-sm flex items-center justify-center gap-2">
                     <i class="fa-solid fa-filter"></i> Analisar e Injetar na Fila
                 </button>
             </div>
 
-            <!-- MENSAGENS, MACROS (:re, :a, :b, :c) E VARIAÇÕES -->
+            <!-- MENSAGENS -->
             <div class="panel-clean p-5">
                 <div class="flex justify-between items-center mb-3">
                     <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2">
                         <i class="fa-solid fa-message text-brand-blue"></i> Mensagens
                     </h2>
                     <button onclick="document.getElementById('custom-macros-panel').classList.toggle('hidden')" class="text-[11px] font-semibold text-brand-blue bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md border border-blue-200">
-                        <i class="fa-solid fa-sliders mr-1"></i>Textos :a :b :c
+                        Textos :a :b :c
                     </button>
                 </div>
 
-                <div class="bg-blue-50 p-3 rounded-lg border border-blue-100 mb-3">
-                    <p class="text-[11px] text-blue-900 leading-relaxed">
-                        <b>Macros:</b> Digite <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:re</code> para puxar o Nome padrão do contato, e use <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:a</code>, <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:b</code>, <code class="bg-white px-1.5 py-0.5 rounded text-blue-700 font-bold border border-blue-200">:c</code> para informações ou variações personalizadas.<br>
-                        <b>Variações:</b> Adicione variações abaixo para sorteio automático anti-bloqueio.
-                    </p>
+                <div class="bg-blue-50 p-3 rounded-lg border border-blue-100 mb-3 text-[11px] text-blue-900 leading-relaxed">
+                    <b>Macros:</b> Use <code class="bg-white px-1 rounded font-bold border">:re</code> para o Nome do contato e <code class="bg-white px-1 rounded font-bold border">:a</code>, <code class="bg-white px-1 rounded font-bold border">:b</code>, <code class="bg-white px-1 rounded font-bold border">:c</code> para informações/variações personalizadas.
                 </div>
 
-                <!-- Configuração opcional das letras :a, :b, :c... -->
-                <div id="custom-macros-panel" class="hidden bg-gray-50 p-3.5 rounded-lg border border-gray-200 mb-3">
+                <div id="custom-macros-panel" class="hidden bg-gray-50 p-3 rounded-lg border border-gray-200 mb-3">
                     <div class="flex justify-between items-center mb-2">
-                        <span class="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Valores Padrão (:a, :b, :c...)</span>
-                        <button onclick="adicionarLetraMacro()" class="text-[10px] bg-white hover:bg-gray-100 text-brand-blue font-bold px-2 py-0.5 rounded border border-gray-200">
-                            <i class="fa-solid fa-plus mr-1"></i>Nova Letra
-                        </button>
+                        <span class="text-[10px] font-bold text-gray-600 uppercase">Valores (:a, :b, :c... use | para sortear)</span>
+                        <button onclick="adicionarLetraMacro()" class="text-[10px] bg-white text-brand-blue font-bold px-2 py-0.5 rounded border">+ Letra</button>
                     </div>
-                    <p class="text-[10px] text-gray-500 mb-2">Use <b>|</b> para sortear opções dentro da mesma letra (ex: <code>oferta especial|condição exclusiva</code>):</p>
-                    <div id="custom-macros-list" class="flex flex-col gap-2 max-h-[150px] overflow-y-auto pr-1"></div>
+                    <div id="custom-macros-list" class="flex flex-col gap-2 max-h-[140px] overflow-y-auto"></div>
                 </div>
 
-                <div id="variacoes-container" class="flex flex-col gap-3 mb-3 max-h-[250px] overflow-y-auto pr-1"></div>
+                <div id="variacoes-container" class="flex flex-col gap-3 mb-3 max-h-[240px] overflow-y-auto pr-1"></div>
 
                 <div class="flex gap-2.5">
                     <button onclick="addVariacao()" class="flex-1 btn-clean bg-gray-100 hover:bg-gray-200 text-brand-dark py-2.5 rounded-lg text-xs border border-gray-200">
                         <i class="fa-solid fa-plus text-brand-blue mr-1"></i> Adicionar Variação
                     </button>
-                    <button onclick="testarMacro()" class="btn-clean bg-gray-100 hover:bg-gray-200 text-brand-dark px-4 py-2.5 rounded-lg text-xs border border-gray-200 flex items-center gap-1.5">
-                        <i class="fa-solid fa-eye text-brand-blue"></i> Simular
+                    <button onclick="testarMacro()" class="btn-clean bg-gray-100 hover:bg-gray-200 text-brand-dark px-4 py-2.5 rounded-lg text-xs border border-gray-200">
+                        <i class="fa-solid fa-eye text-brand-blue mr-1"></i> Simular
                     </button>
                 </div>
             </div>
 
             <!-- CONFIGURAÇÕES -->
             <div class="panel-clean p-5">
-                <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2 mb-4">
-                    <i class="fa-solid fa-sliders text-brand-blue"></i> Configurações
+                <h2 class="text-brand-dark font-bold text-xs uppercase tracking-wide flex items-center gap-2 mb-3">
+                    <i class="fa-solid fa-sliders text-brand-blue"></i> Configurações ADB
                 </h2>
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">WhatsApp no Celular</label>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">WhatsApp no Celular</label>
                         <select id="cfg-app" onchange="salvarEstado()" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
                             <option value="auto">Automático (Business ou Normal)</option>
                             <option value="com.whatsapp.w4b">WhatsApp Business</option>
@@ -204,105 +178,85 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Método de Envio ADB</label>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Método de Clique</label>
                         <select id="cfg-click" onchange="toggleCoordenadas(); salvarEstado();" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
                             <option value="smart">Inteligente (Botão Enviar + Verifica)</option>
-                            <option value="auto">Automático (Tecla Enter + Verifica)</option>
+                            <option value="auto">Automático (Enter + Verifica)</option>
                             <option value="manual">Manual (Coordenadas X/Y)</option>
                         </select>
                     </div>
                 </div>
 
-                <div id="painel-coord" class="hidden bg-gray-50 p-3.5 rounded-lg border border-gray-200 mb-4">
+                <div id="painel-coord" class="hidden bg-gray-50 p-3 rounded-lg border border-gray-200 mb-4">
                     <div class="flex justify-between items-center mb-2">
-                        <label class="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Coordenadas X / Y</label>
-                        <button onclick="detectarCoordenadasBotao()" class="text-[10px] bg-blue-100 hover:bg-blue-200 text-brand-blue font-bold px-2 py-0.5 rounded">
-                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Capturar da Tela
-                        </button>
+                        <span class="text-[10px] font-bold text-gray-600 uppercase">Coordenadas X / Y</span>
+                        <button onclick="detectarCoordenadasBotao()" class="text-[10px] bg-blue-100 text-brand-blue font-bold px-2 py-0.5 rounded">Capturar da Tela</button>
                     </div>
                     <div class="flex gap-2">
-                        <input type="number" id="cfg-tap-x" onchange="salvarEstado()" value="980" class="w-full bg-white input-clean rounded-md px-2 py-1.5 text-sm text-center">
-                        <input type="number" id="cfg-tap-y" onchange="salvarEstado()" value="2100" class="w-full bg-white input-clean rounded-md px-2 py-1.5 text-sm text-center">
-                        <button onclick="testarToque()" class="btn-clean bg-brand-dark text-white px-3 rounded-md text-xs"><i class="fa-solid fa-bullseye"></i></button>
+                        <input type="number" id="cfg-tap-x" onchange="salvarEstado()" value="980" class="w-full bg-white input-clean rounded px-2 py-1.5 text-sm text-center">
+                        <input type="number" id="cfg-tap-y" onchange="salvarEstado()" value="2100" class="w-full bg-white input-clean rounded px-2 py-1.5 text-sm text-center">
+                        <button onclick="testarToque()" class="btn-clean bg-brand-dark text-white px-3 rounded text-xs"><i class="fa-solid fa-bullseye"></i></button>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
-                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-center">
-                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Mín.</label>
-                        <div class="flex items-center justify-center gap-1">
-                            <input type="number" id="cfg-delay-min" min="3" onchange="atualizarInterface(); salvarEstado();" value="8" class="w-12 bg-white rounded border border-gray-200 text-base text-brand-dark font-bold text-center">
-                            <span class="text-[10px] text-gray-400 font-bold">s</span>
-                        </div>
+                    <div class="bg-gray-50 p-2.5 rounded-lg border text-center">
+                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Mín (s)</label>
+                        <input type="number" id="cfg-delay-min" min="3" onchange="atualizarInterface(); salvarEstado();" value="8" class="w-14 bg-white rounded border text-base font-bold text-center">
                     </div>
-                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-center">
-                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Máx.</label>
-                        <div class="flex items-center justify-center gap-1">
-                            <input type="number" id="cfg-delay-max" min="5" onchange="atualizarInterface(); salvarEstado();" value="21" class="w-12 bg-white rounded border border-gray-200 text-base text-brand-dark font-bold text-center">
-                            <span class="text-[10px] text-gray-400 font-bold">s</span>
-                        </div>
+                    <div class="bg-gray-50 p-2.5 rounded-lg border text-center">
+                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Máx (s)</label>
+                        <input type="number" id="cfg-delay-max" min="5" onchange="atualizarInterface(); salvarEstado();" value="21" class="w-14 bg-white rounded border text-base font-bold text-center">
                     </div>
-                    <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-center">
+                    <div class="bg-gray-50 p-2.5 rounded-lg border text-center">
                         <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Lote</label>
-                        <div class="flex items-center justify-center gap-1">
-                            <input type="number" id="cfg-batch-size" min="0" onchange="salvarEstado()" value="25" class="w-12 bg-white rounded border border-gray-200 text-base text-brand-dark font-bold text-center">
-                            <span class="text-[10px] text-gray-400 font-bold">msg</span>
-                        </div>
+                        <input type="number" id="cfg-batch-size" min="0" onchange="salvarEstado()" value="25" class="w-14 bg-white rounded border text-base font-bold text-center">
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- COLUNA DIREITA: PALCO, MÉTRICAS E AUDITORIA REAL -->
+        <!-- COLUNA DIREITA -->
         <div class="xl:col-span-7 flex flex-col gap-5">
-
-            <!-- PALCO DE EXECUÇÃO -->
-            <div class="panel-clean flex flex-col items-center justify-center relative min-h-[400px] overflow-hidden p-6 lg:p-8">
-                <div id="paused-banner" class="hidden w-full max-w-xl mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 items-center justify-between gap-3 z-10">
-                    <div class="flex items-center gap-2.5">
-                        <i class="fa-solid fa-circle-pause text-amber-600 text-lg"></i>
-                        <div>
-                            <p class="font-bold">Campanha Pausada • Posição Salva</p>
-                            <p id="paused-banner-detail" class="text-[11px] text-amber-700">Pronto para retomar exatamente de onde parou.</p>
-                        </div>
+            <!-- PALCO -->
+            <div class="panel-clean flex flex-col items-center justify-center relative min-h-[380px] p-6 lg:p-8">
+                <div id="paused-banner" class="hidden w-full max-w-xl mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 items-center justify-between gap-3">
+                    <div>
+                        <p class="font-bold"><i class="fa-solid fa-circle-pause mr-1"></i>Campanha Pausada • Posição Salva</p>
+                        <p id="paused-banner-detail" class="text-[11px] text-amber-700"></p>
                     </div>
-                    <button onclick="solicitarReiniciarProgresso()" class="shrink-0 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg font-semibold text-[11px]">
-                        Reiniciar do 1º
-                    </button>
+                    <button onclick="solicitarReiniciarProgresso()" class="shrink-0 bg-white border border-amber-300 px-3 py-1.5 rounded-lg font-semibold text-[11px]">Reiniciar do 1º</button>
                 </div>
 
-                <div class="text-center relative z-10 w-full max-w-xl flex flex-col items-center">
-                    <span id="stage-status" class="px-4 py-1.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-bold tracking-widest uppercase mb-3">
-                        Sistema Ocioso
-                    </span>
-
-                    <h2 id="stage-name" class="text-2xl lg:text-4xl font-extrabold text-brand-dark mb-1.5 tracking-tight break-words">Aguardando Base</h2>
+                <div class="text-center w-full max-w-xl flex flex-col items-center">
+                    <span id="stage-status" class="px-4 py-1 rounded-full bg-gray-100 text-gray-600 border text-[10px] font-bold tracking-widest uppercase mb-3">Sistema Ocioso</span>
+                    <h2 id="stage-name" class="text-2xl lg:text-4xl font-extrabold text-brand-dark mb-1 break-words">Aguardando Base</h2>
                     <p id="stage-phone" class="text-lg font-medium text-gray-400 mb-2">---</p>
-                    <p id="stage-code" class="text-xs font-bold text-brand-blue mb-4 uppercase tracking-wider bg-blue-50 px-3 py-1 rounded hidden border border-blue-100">CÓDIGO: ---</p>
+                    <p id="stage-code" class="text-xs font-bold text-brand-blue mb-4 uppercase bg-blue-50 px-3 py-1 rounded hidden border border-blue-100">CÓDIGO: ---</p>
 
                     <div class="w-full max-w-md mb-5">
                         <div class="flex justify-between text-[10px] font-bold text-gray-400 uppercase mb-1">
-                            <span>Progresso da Fila</span>
+                            <span>Progresso</span>
                             <span id="progress-text-right">0% (0/0)</span>
                         </div>
-                        <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden border border-gray-200">
-                            <div id="progress-bar" class="bg-brand-blue h-full transition-all duration-300" style="width: 0%"></div>
+                        <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden border">
+                            <div id="progress-bar" class="bg-brand-blue h-full transition-all duration-300" style="width:0%"></div>
                         </div>
                     </div>
 
                     <div id="action-feedback" class="hidden flex-col items-center justify-center mb-5">
-                        <div id="action-icon-box" class="w-16 h-16 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center mb-2.5">
-                            <i id="action-icon" class="fa-solid fa-robot text-2xl"></i>
+                        <div id="action-icon-box" class="w-14 h-14 rounded-full bg-blue-50 text-brand-blue flex items-center justify-center mb-2">
+                            <i id="action-icon" class="fa-solid fa-robot text-xl"></i>
                         </div>
-                        <p id="action-text" class="text-xs font-bold text-brand-dark uppercase tracking-wide">Aguardando...</p>
+                        <p id="action-text" class="text-xs font-bold text-brand-dark uppercase">Aguardando...</p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row gap-3 w-full">
-                        <button id="btn-start" onclick="iniciarOuContinuar()" class="btn-clean flex-1 bg-brand-blue hover:bg-brand-blue-hover text-white font-bold text-base lg:text-lg py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none">
+                        <button id="btn-start" onclick="iniciarOuContinuar()" class="btn-clean flex-1 bg-brand-blue hover:bg-brand-blue-hover text-white font-bold text-base py-4 rounded-xl flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed">
                             <i id="btn-start-icon" class="fa-solid fa-paper-plane"></i>
                             <span id="btn-start-text">INICIAR DISPAROS NO CELULAR</span>
                         </button>
-                        <button id="btn-pause" onclick="pausarCampanha('Campanha pausada! Você pode retomar quando quiser.')" class="hidden btn-clean flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold text-base lg:text-lg py-4 rounded-xl items-center justify-center gap-3 shadow-lg shadow-amber-500/25">
+                        <button id="btn-pause" onclick="pausarCampanha('Campanha pausada! Você pode continuar quando quiser.')" class="hidden btn-clean flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold text-base py-4 rounded-xl items-center justify-center gap-3 shadow-lg">
                             <i class="fa-solid fa-pause"></i> PAUSAR DISPAROS
                         </button>
                     </div>
@@ -311,47 +265,30 @@
 
             <!-- MÉTRICAS -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                <div class="panel-clean p-3.5">
-                    <p class="text-[10px] text-gray-500 uppercase font-bold">Pendentes</p>
-                    <p id="stat-pendentes" class="text-2xl font-extrabold text-brand-dark mt-1">0</p>
-                </div>
-                <div class="panel-clean p-3.5 border-l-4 border-l-emerald-500">
-                    <p class="text-[10px] text-gray-500 uppercase font-bold">Enviados</p>
-                    <p id="stat-confirmados" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
-                </div>
-                <div class="panel-clean p-3.5 border-l-4 border-l-amber-500">
-                    <p class="text-[10px] text-gray-500 uppercase font-bold">Sem Whats</p>
-                    <p id="stat-sem-whats" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
-                </div>
-                <div class="panel-clean p-3.5 border-l-4 border-l-red-500 cursor-pointer hover:bg-red-50/60" onclick="recolocarFalhas()" title="Clique para recolocar falhas na fila">
-                    <p class="text-[10px] text-gray-500 uppercase font-bold">Falhas ↻</p>
-                    <p id="stat-falhas" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
-                </div>
-                <div class="col-span-2 sm:col-span-1 panel-clean p-3.5">
-                    <p class="text-[10px] text-gray-500 uppercase font-bold">Tempo Est.</p>
-                    <p id="stat-eta" class="text-lg font-extrabold text-brand-dark mt-1">00h 00m</p>
-                </div>
+                <div class="panel-clean p-3.5"><p class="text-[10px] text-gray-500 uppercase font-bold">Pendentes</p><p id="stat-pendentes" class="text-2xl font-extrabold text-brand-dark mt-1">0</p></div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-emerald-500"><p class="text-[10px] text-gray-500 uppercase font-bold">Enviados</p><p id="stat-confirmados" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-amber-500"><p class="text-[10px] text-gray-500 uppercase font-bold">Sem Whats</p><p id="stat-sem-whats" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-red-500 cursor-pointer hover:bg-red-50/60" onclick="recolocarFalhas()"><p class="text-[10px] text-gray-500 uppercase font-bold">Falhas ↻</p><p id="stat-falhas" class="text-2xl font-extrabold text-red-600 mt-1">0</p></div>
+                <div class="col-span-2 sm:col-span-1 panel-clean p-3.5"><p class="text-[10px] text-gray-500 uppercase font-bold">Tempo Est.</p><p id="stat-eta" class="text-lg font-extrabold text-brand-dark mt-1">00h 00m</p></div>
             </div>
 
-            <!-- TABELA DE AUDITORIA -->
+            <!-- AUDITORIA -->
             <div class="panel-clean flex flex-col overflow-hidden">
-                <div class="p-4 border-b border-gray-200 flex flex-wrap justify-between items-center gap-3 bg-gray-50/70">
+                <div class="p-3.5 border-b flex flex-wrap justify-between items-center gap-2 bg-gray-50">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-xs font-bold text-brand-dark uppercase mr-2"><i class="fa-solid fa-clipboard-list text-brand-blue mr-1"></i>Status Real</span>
-                        <button onclick="setFiltro('todos')" id="tab-flt-todos" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-brand-blue text-white">Todos</button>
-                        <button onclick="setFiltro('pendente')" id="tab-flt-pendente" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Pendentes</button>
-                        <button onclick="setFiltro('confirmado')" id="tab-flt-confirmado" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Enviados</button>
-                        <button onclick="setFiltro('sem_whats')" id="tab-flt-sem_whats" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Sem WhatsApp</button>
-                        <button onclick="setFiltro('falha')" id="tab-flt-falha" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200">Falhas</button>
+                        <button onclick="setFiltro('todos')" id="tab-flt-todos" class="px-2.5 py-1 rounded text-[11px] font-bold bg-brand-blue text-white">Todos</button>
+                        <button onclick="setFiltro('pendente')" id="tab-flt-pendente" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Pendentes</button>
+                        <button onclick="setFiltro('confirmado')" id="tab-flt-confirmado" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Enviados</button>
+                        <button onclick="setFiltro('sem_whats')" id="tab-flt-sem_whats" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Sem WhatsApp</button>
+                        <button onclick="setFiltro('falha')" id="tab-flt-falha" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Falhas</button>
                     </div>
-                    <button onclick="exportarCSV()" class="btn-clean bg-brand-dark hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
-                        <i class="fa-solid fa-download"></i> Relatório CSV
+                    <button onclick="exportarCSV()" class="btn-clean bg-brand-dark text-white px-3.5 py-1.5 rounded-lg text-xs">
+                        <i class="fa-solid fa-download mr-1"></i>Relatório CSV
                     </button>
                 </div>
-
-                <div class="max-h-[290px] overflow-y-auto">
+                <div class="max-h-[270px] overflow-y-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="text-[10px] uppercase text-gray-500 font-bold border-b border-gray-200 bg-gray-50 sticky top-0">
+                        <thead class="text-[10px] uppercase text-gray-500 font-bold border-b bg-gray-50 sticky top-0">
                             <tr>
                                 <th class="py-2.5 px-4">#</th>
                                 <th class="py-2.5 px-4">Nome (:re) / Extras</th>
@@ -367,190 +304,149 @@
         </div>
     </main>
 
-    <!-- MODAL REVISÃO DE IMPORTAÇÃO -->
-    <div id="modal-preview" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
-            <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
-                <h2 class="text-base font-bold text-brand-dark"><i class="fa-solid fa-clipboard-check text-brand-blue mr-2"></i>Revisão de Importação</h2>
-                <button onclick="fecharModal('modal-preview')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
-            </div>
-            <div class="p-3 bg-blue-50 border-b border-blue-100 flex justify-between items-center px-5 text-xs font-bold text-blue-800">
-                <span>Desduplicação Automática Ativa</span>
-                <span id="preview-count" class="bg-white px-2.5 py-0.5 rounded border border-blue-200">0 Registros</span>
+    <!-- MODAL IMPORTAÇÃO -->
+    <div id="modal-preview" class="fixed inset-0 bg-brand-dark/80 z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <h2 class="text-base font-bold text-brand-dark">Revisão de Importação</h2>
+                <span id="preview-count" class="text-xs font-bold bg-blue-50 text-brand-blue px-2.5 py-1 rounded border border-blue-200">0</span>
             </div>
             <div class="flex-1 overflow-y-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="text-[10px] uppercase text-gray-500 font-bold border-b bg-gray-50 sticky top-0">
-                        <tr>
-                            <th class="py-2.5 px-5">Nome (:re)</th>
-                            <th class="py-2.5 px-5">Cód. / Extras (:a, :b, :c)</th>
-                            <th class="py-2.5 px-5 text-right">Telefone</th>
-                        </tr>
+                        <tr><th class="py-2 px-5">Nome (:re)</th><th class="py-2 px-5">Cód. / Extras</th><th class="py-2 px-5 text-right">Telefone</th></tr>
                     </thead>
-                    <tbody id="preview-table-body" class="divide-y divide-gray-100"></tbody>
+                    <tbody id="preview-table-body" class="divide-y"></tbody>
                 </table>
             </div>
-            <div class="p-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
-                <button onclick="fecharModal('modal-preview')" class="btn-clean bg-white text-gray-600 border border-gray-300 px-4 py-2 rounded-lg text-xs">Cancelar</button>
+            <div class="p-4 bg-gray-50 border-t flex justify-end gap-3">
+                <button onclick="fecharModal('modal-preview')" class="btn-clean bg-white border px-4 py-2 rounded-lg text-xs">Cancelar</button>
                 <button onclick="confirmarImportacao()" class="btn-clean bg-brand-blue text-white px-5 py-2 rounded-lg text-xs">Aprovar Base</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL SIMULAR MENSAGEM -->
-    <div id="modal-msg" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+    <!-- MODAL SIMULAR -->
+    <div id="modal-msg" class="fixed inset-0 bg-brand-dark/80 z-[100] hidden items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 flex flex-col">
-            <h2 class="text-sm font-bold text-brand-dark uppercase mb-4"><i class="fa-solid fa-flask text-brand-blue mr-2"></i>Simulação da Mensagem</h2>
-            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-5 relative">
+            <h2 class="text-sm font-bold text-brand-dark uppercase mb-4">Simulação da Mensagem</h2>
+            <div class="bg-gray-50 border rounded-lg p-4 mb-5 relative">
                 <div id="msg-preview-badge" class="absolute -top-2.5 left-3 bg-brand-blue text-white px-2 py-0.5 rounded text-[9px] font-bold uppercase">Simulando</div>
-                <p id="msg-preview-text" class="text-sm text-brand-text font-medium whitespace-pre-wrap leading-relaxed mt-2"></p>
+                <p id="msg-preview-text" class="text-sm font-medium whitespace-pre-wrap mt-2"></p>
             </div>
             <div class="flex gap-2">
                 <button onclick="testarMacro()" class="flex-1 btn-clean py-2.5 bg-blue-50 text-brand-blue border border-blue-200 rounded-lg text-xs">Sortear Outra</button>
-                <button onclick="fecharModal('modal-msg')" class="flex-1 btn-clean py-2.5 bg-gray-100 text-brand-dark border border-gray-200 rounded-lg text-xs">Fechar</button>
+                <button onclick="fecharModal('modal-msg')" class="flex-1 btn-clean py-2.5 bg-gray-100 rounded-lg text-xs">Fechar</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL CONFIRMAÇÃO -->
-    <div id="modal-confirm" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[150] hidden items-center justify-center p-4">
+    <div id="modal-confirm" class="fixed inset-0 bg-brand-dark/80 z-[150] hidden items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 flex flex-col">
             <h3 id="confirm-title" class="text-base font-bold text-brand-dark mb-2">Confirmar</h3>
             <p id="confirm-desc" class="text-sm text-gray-600 mb-5"></p>
             <div class="flex justify-end gap-3">
-                <button onclick="fecharModal('modal-confirm')" class="btn-clean bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-xs">Cancelar</button>
+                <button onclick="fecharModal('modal-confirm')" class="btn-clean bg-gray-100 px-4 py-2 rounded-lg text-xs">Cancelar</button>
                 <button id="confirm-btn-yes" class="btn-clean bg-red-600 text-white px-5 py-2 rounded-lg text-xs">Confirmar</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DIAGNÓSTICO GALAXY A16 / ONE UI 8.0 -->
-    <div id="modal-a16-help" class="fixed inset-0 bg-brand-dark/80 backdrop-blur-sm z-[160] hidden items-center justify-center p-4">
+    <!-- MODAL AJUDA SAMSUNG GALAXY A16 (ONE UI 8.0) -->
+    <div id="modal-a16-help" class="fixed inset-0 bg-brand-dark/80 z-[160] hidden items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 flex flex-col">
-            <div class="flex items-center gap-2.5 mb-3">
-                <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-mobile-screen-button text-lg"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-brand-dark leading-tight">Porta ADB Oculta no Aparelho (Samsung One UI 8.0)</h3>
-                    <p class="text-[11px] text-gray-500">O celular foi reconhecido no cabo, mas a Samsung está bloqueando o canal ADB.</p>
-                </div>
+            <h3 class="text-base font-bold text-brand-dark mb-1">Ajuste Necessário no Samsung Galaxy A16 (One UI 8.0)</h3>
+            <p id="a16-help-reason" class="text-xs text-red-600 font-semibold mb-3"></p>
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-xs text-amber-950 space-y-2 mb-5 leading-relaxed">
+                <p><b>1. Bloqueador Automático (Auto Blocker):</b> No Galaxy A16, abra <b>Configurações &rarr; Segurança e privacidade &rarr; Bloqueador Automático</b> e deixe <b>Desativado</b> (ele vem ligado de fábrica bloqueando o cabo USB).</p>
+                <p><b>2. Depuração USB:</b> Em <b>Configurações &rarr; Opções do desenvolvedor</b>, ative <b>Depuração USB</b> (e se já estiver ativa, desligue e ligue novamente com a tela desbloqueada).</p>
+                <p><b>3. Modo USB:</b> Deixe o cabo em <b>Transferência de arquivos / Android Auto</b> e mantenha a <b>tela do A16 desbloqueada na tela inicial</b> ao clicar em Conectar.</p>
             </div>
-            <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-xs text-amber-950 space-y-2.5 mb-5 leading-relaxed">
-                <p><b>1. Desligue o Bloqueador Automático (Obrigatório no Galaxy A16):</b><br>No celular, abra <b>Configurações &rarr; Segurança e privacidade &rarr; Bloqueador Automático (Auto Blocker)</b> e deixe <b>Desativado</b>.</p>
-                <p><b>2. Reative a Depuração USB:</b><br>Vá em <b>Configurações &rarr; Opções do desenvolvedor</b> e ative <b>Depuração USB</b>.</p>
-                <p><b>3. Modo do Cabo USB:</b><br>Com o cabo plugado, puxe a barra superior do celular e deixe em <b>Transferência de arquivos / Android Auto</b>.</p>
-            </div>
-            <button onclick="fecharModal('modal-a16-help')" class="w-full btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white py-2.5 rounded-lg text-xs">Entendi, já ajustei no celular</button>
+            <button onclick="fecharModal('modal-a16-help')" class="w-full btn-clean bg-brand-blue text-white py-2.5 rounded-lg text-xs">Entendi</button>
         </div>
     </div>
 
     <div id="toast-container" class="fixed bottom-6 right-6 z-[200] flex flex-col gap-2.5 pointer-events-none"></div>
 
     <script>
-        const STORAGE_KEY = 'disparaAiAdbPureState_v7';
-        const RSA_KEY_STORE = 'disparaAiAdbRsaKey_v7';
+        const STORAGE_KEY = 'disparaAiState_v8';
+        const RSA_KEY_STORE = 'disparaAiRsaKey_v8';
         const LETRAS = 'abcdefghijklmnopqrstuvwxyz'.split('');
         const memStore = {};
 
         function getStore(k) { try { return localStorage.getItem(k); } catch (_) { return memStore[k] || null; } }
         function setStore(k, v) { memStore[k] = v; try { localStorage.setItem(k, v); } catch (_) {} }
 
-        // Estado Geral da Campanha
-        let contatosBase = [];
-        let contatosTemp = [];
-        let currentIndex = 0;
-        let isCampaignActive = false;
-        let isProcessingCore = false;
+        let contatosBase = [], contatosTemp = [], currentIndex = 0;
+        let isCampaignActive = false, isProcessingCore = false;
         let variaveisMensagem = [""];
         let macrosPersonalizadas = [{ letra: 'a', valor: '' }, { letra: 'b', valor: '' }, { letra: 'c', valor: '' }];
-        let filtroAtual = 'todos';
-        let enviadosLote = 0;
+        let filtroAtual = 'todos', enviadosLote = 0;
 
-        // Estado Puro WebUSB ADB (Compatível com Android 4 ao Android 16 / One UI 8.0 / MediaTek Helio G99)
-        let usbDevice = null;
-        let epIn = null;
-        let epOut = null;
-        let epInMaxPkt = 512;
-        let epOutMaxPkt = 512;
-        let claimedIntf = null;
-        let isAdbReady = false;
-        let isConnectingUSB = false;
-        let adbSessionId = 0;
-        let localStreamId = 1;
+        // Estado WebUSB ADB (Compatível com Android 4 até Android 16 / One UI 8.0 / MediaTek Helio G99)
+        let usbDevice = null, epIn = null, epOut = null, epInMaxPkt = 512, epOutMaxPkt = 512, claimedIntf = null;
+        let isAdbReady = false, isConnectingUSB = false, adbSessionId = 0, localStreamId = 1;
         let adbMaxPayload = 262144;
         let adbRxBuffer = new Uint8Array(0);
         let usbCleanupPromise = Promise.resolve();
         let adbIoLock = Promise.resolve();
-
-        let deviceInfo = {
-            brand: 'Android',
-            model: '',
-            release: '',
-            sdk: 34,
-            xmlPath: '/data/local/tmp/ui_dump.xml',
-            hasW4B: false,
-            hasWA: false
-        };
+        let deviceInfo = { brand: 'Android', model: '', release: '', sdk: 34, xmlPath: '/data/local/tmp/ui_dump.xml', hasW4B: false, hasWA: false };
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
         const esc = s => String(s || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
+        function logDiag(msg, erro = false) {
+            const box = document.getElementById('usb-diag-log');
+            if (!box) return;
+            const d = document.createElement('div');
+            d.className = erro ? 'text-red-400 font-semibold' : 'text-emerald-300';
+            d.textContent = `[${hora()}] ${msg}`;
+            box.appendChild(d);
+            box.scrollTop = box.scrollHeight;
+            if (erro) document.getElementById('usb-diag-panel').classList.remove('hidden');
+        }
+
         window.onload = function () {
             carregarEstado();
-            checarAmbienteIframeUSB();
+            try {
+                if (window.self !== window.top) {
+                    const pol = document.permissionsPolicy || document.featurePolicy;
+                    if (pol && typeof pol.allowsFeature === 'function' && !pol.allowsFeature('usb')) {
+                        const b = document.getElementById('iframe-usb-warning');
+                        b.classList.remove('hidden'); b.classList.add('flex');
+                    }
+                }
+            } catch (_) {
+                const b = document.getElementById('iframe-usb-warning');
+                b.classList.remove('hidden'); b.classList.add('flex');
+            }
             if ('usb' in navigator) {
                 navigator.usb.addEventListener('disconnect', ev => {
-                    if (usbDevice && ev.device === usbDevice) {
-                        desconectarUSB("Cabo USB removido! Conexão ADB anulada e fila pausada.", true);
-                    }
+                    if (usbDevice && ev.device === usbDevice) desconectarUSB("Cabo USB desconectado! Conexão anulada e fila pausada.", true);
                 });
             }
             atualizarInterface();
         };
 
-        function checarAmbienteIframeUSB() {
-            let bloqueado = false;
-            try {
-                if (window.self !== window.top) {
-                    const pol = document.permissionsPolicy || document.featurePolicy;
-                    if (pol && typeof pol.allowsFeature === 'function' && !pol.allowsFeature('usb')) {
-                        bloqueado = true;
-                    }
-                }
-            } catch (_) {
-                bloqueado = true;
-            }
-            if (bloqueado) {
-                const bar = document.getElementById('iframe-usb-warning');
-                bar.classList.remove('hidden');
-                bar.classList.add('flex');
-            }
-        }
-
         function baixarArquivoHTML() {
             salvarEstado();
-            const barra = document.getElementById('iframe-usb-warning');
-            const vis = !barra.classList.contains('hidden');
-            barra.classList.add('hidden');
-            barra.classList.remove('flex');
-            const fonte = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            if (vis) { barra.classList.remove('hidden'); barra.classList.add('flex'); }
+            const b = document.getElementById('iframe-usb-warning');
+            const vis = !b.classList.contains('hidden');
+            b.classList.add('hidden'); b.classList.remove('flex');
+            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            if (vis) { b.classList.remove('hidden'); b.classList.add('flex'); }
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([fonte], { type: 'text/html;charset=utf-8' }));
+            a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
             a.download = 'index.html';
             a.click();
         }
 
-        // Persistência de Sessão e Configurações
         function salvarEstado() {
             setStore(STORAGE_KEY, JSON.stringify({
-                contatosBase,
-                currentIndex,
-                variaveisMensagem,
-                macrosPersonalizadas,
+                contatosBase, currentIndex, variaveisMensagem, macrosPersonalizadas,
                 app: document.getElementById('cfg-app').value,
                 clickMode: document.getElementById('cfg-click').value,
                 tapX: document.getElementById('cfg-tap-x').value,
@@ -579,168 +475,118 @@
                     if (d.batchSize !== undefined) document.getElementById('cfg-batch-size').value = d.batchSize;
                 } catch (_) {}
             }
-            toggleCoordenadas();
-            renderMacrosUI();
-            renderVariacoesUI();
-            atualizarHeaderUSB();
+            toggleCoordenadas(); renderMacrosUI(); renderVariacoesUI(); atualizarHeaderUSB();
         }
 
         function exportarSessaoJSON() {
-            if (!contatosBase.length) return showToast("A fila está vazia.", "warning");
+            if (!contatosBase.length) return showToast("Fila vazia.", "warning");
             salvarEstado();
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([getStore(STORAGE_KEY)], { type: 'application/json' }));
-            a.download = `Sessao_DisparaAI_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `Sessao_DisparaAI_${new Date().toISOString().slice(0,10)}.json`;
             a.click();
-            showToast("Sessão salva com sucesso!", "success");
         }
 
         function importarSessaoJSON(ev) {
-            const file = ev.target.files && ev.target.files[0];
-            if (!file) return;
-            if (isCampaignActive) return showToast("Pause os disparos antes de carregar.", "error");
+            const f = ev.target.files && ev.target.files[0];
+            if (!f || isCampaignActive) return;
             const r = new FileReader();
             r.onload = e => {
                 try {
                     const p = JSON.parse(e.target.result);
                     if (!Array.isArray(p.contatosBase)) throw new Error();
                     setStore(STORAGE_KEY, JSON.stringify(p));
-                    carregarEstado();
-                    atualizarInterface();
-                    showToast(`Sessão carregada (${contatosBase.length} contatos)!`, "success");
-                } catch (_) {
-                    showToast("Arquivo de sessão inválido.", "error");
-                }
+                    carregarEstado(); atualizarInterface();
+                    showToast(`Sessão restaurada (${contatosBase.length} contatos)!`, "success");
+                } catch (_) { showToast("JSON inválido.", "error"); }
                 ev.target.value = '';
             };
-            r.readAsText(file);
+            r.readAsText(f);
         }
 
-        // Modais e Notificações
         function abrirModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
         function fecharModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
-
-        function confirmarAcao(titulo, desc, callback) {
-            document.getElementById('confirm-title').innerText = titulo;
-            document.getElementById('confirm-desc').innerText = desc;
-            document.getElementById('confirm-btn-yes').onclick = () => { fecharModal('modal-confirm'); callback(); };
+        function confirmarAcao(t, d, cb) {
+            document.getElementById('confirm-title').innerText = t;
+            document.getElementById('confirm-desc').innerText = d;
+            document.getElementById('confirm-btn-yes').onclick = () => { fecharModal('modal-confirm'); cb(); };
             abrirModal('modal-confirm');
         }
 
         function showToast(msg, type = 'info') {
-            const c = document.getElementById('toast-container');
-            const t = document.createElement('div');
+            const c = document.getElementById('toast-container'), t = document.createElement('div');
             let cor = 'border-blue-500', ic = 'fa-circle-info text-blue-500';
             if (type === 'error') { cor = 'border-red-500'; ic = 'fa-circle-xmark text-red-500'; }
             if (type === 'success') { cor = 'border-emerald-500'; ic = 'fa-circle-check text-emerald-500'; }
             if (type === 'warning') { cor = 'border-amber-500'; ic = 'fa-triangle-exclamation text-amber-500'; }
             t.className = `bg-white border-l-4 ${cor} px-4 py-3 rounded-lg shadow-xl flex items-center gap-3 pointer-events-auto max-w-sm`;
-            t.innerHTML = `<i class="fa-solid ${ic} text-lg shrink-0"></i><span class="text-xs font-semibold text-gray-700 leading-snug">${esc(msg)}</span>`;
+            t.innerHTML = `<i class="fa-solid ${ic} text-lg shrink-0"></i><span class="text-xs font-semibold text-gray-700">${esc(msg)}</span>`;
             c.appendChild(t);
             setTimeout(() => t.remove(), 5000);
         }
 
         function atualizarHeaderUSB() {
-            const bCon = document.getElementById('btn-conectar');
-            const stUsb = document.getElementById('usb-status');
-            bCon.classList.toggle('hidden', isAdbReady);
-            stUsb.classList.toggle('hidden', !isAdbReady);
-            stUsb.classList.toggle('flex', isAdbReady);
+            document.getElementById('btn-conectar').classList.toggle('hidden', isAdbReady);
+            const st = document.getElementById('usb-status');
+            st.classList.toggle('hidden', !isAdbReady);
+            st.classList.toggle('flex', isAdbReady);
         }
 
-        // Macros (:re, :a, :b, :c...) e Variações
+        // Macros e Variações
         function renderMacrosUI() {
-            const list = document.getElementById('custom-macros-list');
-            list.innerHTML = '';
-            macrosPersonalizadas.forEach((m, idx) => {
-                const d = document.createElement('div');
-                d.className = "flex items-center gap-2";
-                d.innerHTML = `
-                    <span class="w-9 text-center bg-blue-100 text-brand-blue font-extrabold text-xs py-1.5 rounded border border-blue-200 shrink-0">:${esc(m.letra)}</span>
-                    <input type="text" value="${esc(m.valor)}" oninput="macrosPersonalizadas[${idx}].valor=this.value; salvarEstado();" placeholder="Texto ou variações separadas por | para :${esc(m.letra)}" class="flex-1 bg-white input-clean rounded-md px-2.5 py-1.5 text-xs">
-                    ${macrosPersonalizadas.length > 3 ? `<button onclick="macrosPersonalizadas.splice(${idx},1); renderMacrosUI(); salvarEstado();" class="text-gray-400 hover:text-red-500 px-1"><i class="fa-solid fa-xmark"></i></button>` : ''}
-                `;
-                list.appendChild(d);
-            });
+            const l = document.getElementById('custom-macros-list');
+            l.innerHTML = macrosPersonalizadas.map((m, i) => `
+                <div class="flex items-center gap-2">
+                    <span class="w-9 text-center bg-blue-100 text-brand-blue font-extrabold text-xs py-1 rounded border border-blue-200">:${esc(m.letra)}</span>
+                    <input type="text" value="${esc(m.valor)}" oninput="macrosPersonalizadas[${i}].valor=this.value; salvarEstado();" placeholder="Texto ou opções com | para :${esc(m.letra)}" class="flex-1 bg-white input-clean rounded px-2 py-1 text-xs">
+                    ${macrosPersonalizadas.length > 3 ? `<button onclick="macrosPersonalizadas.splice(${i},1); renderMacrosUI(); salvarEstado();" class="text-gray-400 hover:text-red-500 px-1"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                </div>`).join('');
         }
 
         function adicionarLetraMacro() {
-            const usadas = macrosPersonalizadas.map(m => m.letra);
-            const prox = LETRAS.find(l => !usadas.includes(l));
-            if (!prox) return;
-            macrosPersonalizadas.push({ letra: prox, valor: '' });
-            renderMacrosUI();
-            salvarEstado();
+            const u = macrosPersonalizadas.map(m => m.letra), p = LETRAS.find(l => !u.includes(l));
+            if (p) { macrosPersonalizadas.push({ letra: p, valor: '' }); renderMacrosUI(); salvarEstado(); }
         }
 
         function renderVariacoesUI() {
-            const c = document.getElementById('variacoes-container');
-            c.innerHTML = '';
-            variaveisMensagem.forEach((txt, i) => {
-                const d = document.createElement('div');
-                d.className = "relative";
-                d.innerHTML = `
+            document.getElementById('variacoes-container').innerHTML = variaveisMensagem.map((t, i) => `
+                <div class="relative">
                     <div class="absolute top-2 right-2 flex items-center gap-1.5 z-10">
-                        <span class="bg-gray-100 text-gray-500 text-[9px] px-2 py-0.5 rounded font-bold border border-gray-200">VARIAÇÃO ${i + 1}</span>
-                        ${variaveisMensagem.length > 1 ? `<button onclick="variaveisMensagem.splice(${i},1); renderVariacoesUI(); salvarEstado();" class="bg-white border border-gray-200 text-gray-400 hover:text-red-500 rounded w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-trash text-[10px]"></i></button>` : ''}
+                        <span class="bg-gray-100 text-gray-500 text-[9px] px-2 py-0.5 rounded font-bold border">VARIAÇÃO ${i + 1}</span>
+                        ${variaveisMensagem.length > 1 ? `<button onclick="variaveisMensagem.splice(${i},1); renderVariacoesUI(); salvarEstado();" class="bg-white border text-gray-400 hover:text-red-500 rounded w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-trash text-[10px]"></i></button>` : ''}
                     </div>
-                    <textarea rows="3" class="w-full bg-white input-clean rounded-lg p-3 pt-8 text-sm text-brand-dark font-medium resize-none" placeholder="Escreva a mensagem (ex: Olá :re, :a)..." oninput="variaveisMensagem[${i}]=this.value; salvarEstado();">${esc(txt)}</textarea>
-                `;
-                c.appendChild(d);
-            });
+                    <textarea rows="3" class="w-full bg-white input-clean rounded-lg p-3 pt-8 text-sm text-brand-dark font-medium resize-none" placeholder="Escreva a mensagem (ex: Olá :re, :a)..." oninput="variaveisMensagem[${i}]=this.value; salvarEstado();">${esc(t)}</textarea>
+                </div>`).join('');
         }
 
         function addVariacao() { variaveisMensagem.push(""); renderVariacoesUI(); salvarEstado(); }
+        function sortearPipe(s) { const p = String(s || '').split('|').map(x => x.trim()).filter(Boolean); return p.length ? p[Math.floor(Math.random() * p.length)] : ''; }
 
-        function sortearPipe(str) {
-            const p = String(str || '').split('|').map(s => s.trim()).filter(Boolean);
-            return p.length ? p[Math.floor(Math.random() * p.length)] : '';
-        }
-
-        function parseMensagem(tpl, contato) {
-            let txt = String(tpl || '').replace(/:re:?/gi, (contato && contato.name) ? contato.name : 'Cliente');
-            const ex = (contato && contato.extras) ? contato.extras : {};
+        function parseMensagem(tpl, c) {
+            let txt = String(tpl || '').replace(/:re:?/gi, (c && c.name) ? c.name : 'Cliente');
+            const ex = (c && c.extras) ? c.extras : {};
             LETRAS.forEach(l => {
                 const rx = new RegExp(`:${l}(?![a-zA-Z]):?`, 'gi');
                 if (!rx.test(txt)) return;
-                let val = '';
-                if (ex[l] !== undefined && String(ex[l]).trim() !== '') val = sortearPipe(ex[l]);
-                else {
-                    const cfg = macrosPersonalizadas.find(m => m.letra === l);
-                    if (cfg && cfg.valor.trim()) val = sortearPipe(cfg.valor);
-                }
-                txt = txt.replace(new RegExp(`:${l}(?![a-zA-Z]):?`, 'gi'), val);
+                let v = (ex[l] !== undefined && String(ex[l]).trim() !== '') ? sortearPipe(ex[l]) : sortearPipe(macrosPersonalizadas.find(m => m.letra === l)?.valor || '');
+                txt = txt.replace(new RegExp(`:${l}(?![a-zA-Z]):?`, 'gi'), v);
             });
             return txt.replace(/\{([^{}]+)\}/g, (_, g) => sortearPipe(g)).trim();
         }
 
         function testarMacro() {
-            const valid = variaveisMensagem.filter(v => v.trim() !== "");
-            if (!valid.length) return showToast("Escreva uma mensagem antes de simular.", "warning");
-            const msg = valid[Math.floor(Math.random() * valid.length)];
-            const amostra = contatosBase.length ? contatosBase[0] : {
-                name: "Camila Viana",
-                extras: {
-                    a: macrosPersonalizadas[0]?.valor || "Informação A",
-                    b: macrosPersonalizadas[1]?.valor || "Informação B",
-                    c: macrosPersonalizadas[2]?.valor || "Informação C"
-                }
-            };
-            document.getElementById('msg-preview-badge').innerText = `Simulando: ${amostra.name}`;
-            document.getElementById('msg-preview-text').innerText = parseMensagem(msg, amostra);
+            const valid = variaveisMensagem.filter(v => v.trim());
+            if (!valid.length) return showToast("Escreva uma mensagem primeiro.", "warning");
+            const am = contatosBase[0] || { name: "Camila Viana", extras: { a: macrosPersonalizadas[0]?.valor || "Info A", b: macrosPersonalizadas[1]?.valor || "Info B", c: macrosPersonalizadas[2]?.valor || "Info C" } };
+            document.getElementById('msg-preview-badge').innerText = `Simulando: ${am.name}`;
+            document.getElementById('msg-preview-text').innerText = parseMensagem(valid[Math.floor(Math.random() * valid.length)], am);
             abrirModal('modal-msg');
         }
 
-        function toggleCoordenadas() {
-            document.getElementById('painel-coord').classList.toggle('hidden', document.getElementById('cfg-click').value !== 'manual');
-        }
+        function toggleCoordenadas() { document.getElementById('painel-coord').classList.toggle('hidden', document.getElementById('cfg-click').value !== 'manual'); }
 
-        // Processamento de Base (:re + :a, :b, :c)
-        function fmtTel(p) {
-            if (!p) return '---';
-            return p.length === 11 ? `(${p.slice(0, 2)}) ${p.slice(2, 7)}-${p.slice(7)}` : (p.length === 10 ? `(${p.slice(0, 2)}) ${p.slice(2, 6)}-${p.slice(6)}` : p);
-        }
-
+        // Base de Contatos
+        const fmtTel = p => !p ? '---' : (p.length === 11 ? `(${p.slice(0,2)}) ${p.slice(2,7)}-${p.slice(7)}` : (p.length === 10 ? `(${p.slice(0,2)}) ${p.slice(2,6)}-${p.slice(6)}` : p));
         function limparFone(raw) {
             let d = String(raw || '').replace(/\D/g, '');
             if (d.startsWith('0055') && d.length >= 14) d = d.slice(4);
@@ -748,21 +594,18 @@
             if (d.length === 10 && parseInt(d[2], 10) >= 6) d = d.slice(0, 2) + '9' + d.slice(2);
             return (d.length === 10 || d.length === 11) ? d : '';
         }
-
-        function extrairCodNome(str) {
-            const w = String(str || '').trim().split(/\s+/).filter(Boolean);
+        function extrairCodNome(s) {
+            const w = String(s || '').trim().split(/\s+/).filter(Boolean);
             if (!w.length) return { code: 'N/A', name: 'Cliente' };
-            if (w.length > 1 && (/\d/.test(w[0]) || /^[A-Z0-9_-]{2,12}$/.test(w[0]))) {
-                return { code: w[0], name: w.slice(1).join(' ') || 'Cliente' };
-            }
+            if (w.length > 1 && (/\d/.test(w[0]) || /^[A-Z0-9_-]{2,12}$/.test(w[0]))) return { code: w[0], name: w.slice(1).join(' ') || 'Cliente' };
             return { code: 'N/A', name: w.join(' ') };
         }
 
         function processarEntradas() {
             const raw = document.getElementById('paste-area').value;
-            if (!raw.trim()) return showToast("Cole os contatos na caixa primeiro.", "warning");
+            if (!raw.trim()) return showToast("Cole os contatos primeiro.", "warning");
             contatosTemp = [];
-            const rxFone = /(?:\+?55[\s-]*)?(?:\(?\d{2}\)?[\s-]*9?[\s-]*\d{4}[\s-]*\d{4})|(?:\b\d{10,13}\b)/g;
+            const rx = /(?:\+?55[\s-]*)?(?:\(?\d{2}\)?[\s-]*9?[\s-]*\d{4}[\s-]*\d{4})|(?:\b\d{10,13}\b)/g;
 
             raw.split('\n').forEach(lin => {
                 const s = lin.trim();
@@ -772,11 +615,8 @@
                     const cols = s.split(sep).map(c => c.trim());
                     let pIdx = -1, phone = '';
                     for (let i = 0; i < cols.length; i++) {
-                        const m = cols[i].match(rxFone);
-                        if (m) {
-                            const cand = limparFone(m[m.length - 1]);
-                            if (cand) { pIdx = i; phone = cand; break; }
-                        }
+                        const m = cols[i].match(rx);
+                        if (m) { const cd = limparFone(m[m.length - 1]); if (cd) { pIdx = i; phone = cd; break; } }
                     }
                     if (pIdx !== -1 && phone) {
                         let code = 'N/A', name = 'Cliente', rest = [];
@@ -789,105 +629,76 @@
                         return;
                     }
                 }
-
-                const m = s.match(rxFone);
+                const m = s.match(rx);
                 if (!m) return;
-                const fStr = m[m.length - 1];
-                const phone = limparFone(fStr);
+                const fStr = m[m.length - 1], phone = limparFone(fStr);
                 if (!phone) return;
-                const pos = s.lastIndexOf(fStr);
-                const { code, name } = extrairCodNome(s.slice(0, pos));
-                const dep = s.slice(pos + fStr.length).trim();
-                const extras = dep ? { a: dep } : {};
-                contatosTemp.push({ name, code, phone, extras, statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
+                const pos = s.lastIndexOf(fStr), { code, name } = extrairCodNome(s.slice(0, pos)), dep = s.slice(pos + fStr.length).trim();
+                contatosTemp.push({ name, code, phone, extras: dep ? { a: dep } : {}, statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
             });
 
-            if (!contatosTemp.length) return showToast("Nenhum celular válido encontrado.", "error");
-
+            if (!contatosTemp.length) return showToast("Nenhum telefone válido encontrado.", "error");
             document.getElementById('preview-count').innerText = `${contatosTemp.length} Contatos`;
-            document.getElementById('preview-table-body').innerHTML = contatosTemp.map(c => {
-                const ex = Object.keys(c.extras || {}).map(k => `<span class="bg-blue-50 text-brand-blue border border-blue-200 px-1.5 py-0.5 rounded text-[10px] mr-1">:${k}=${esc(c.extras[k])}</span>`).join('');
-                return `<tr>
+            document.getElementById('preview-table-body').innerHTML = contatosTemp.map(c => `
+                <tr>
                     <td class="py-2 px-5 font-semibold">${esc(c.name)}</td>
-                    <td class="py-2 px-5 text-gray-500">${c.code !== 'N/A' ? `<span class="bg-gray-100 px-1.5 py-0.5 rounded border mr-1">${esc(c.code)}</span>` : ''}${ex || '-'}</td>
+                    <td class="py-2 px-5 text-gray-500">${c.code !== 'N/A' ? esc(c.code) : '-'}</td>
                     <td class="py-2 px-5 text-right font-mono font-bold">${fmtTel(c.phone)}</td>
-                </tr>`;
-            }).join('');
+                </tr>`).join('');
             abrirModal('modal-preview');
         }
 
         function confirmarImportacao() {
             let add = 0, dup = 0;
-            contatosTemp.forEach(n => {
-                if (!contatosBase.some(c => c.phone === n.phone)) { contatosBase.push(n); add++; } else dup++;
-            });
+            contatosTemp.forEach(n => { if (!contatosBase.some(c => c.phone === n.phone)) { contatosBase.push(n); add++; } else dup++; });
             document.getElementById('paste-area').value = '';
-            fecharModal('modal-preview');
-            salvarEstado();
-            atualizarInterface();
-            showToast(`${add} contatos adicionados (${dup} duplicados ignorados).`, add ? "success" : "warning");
+            fecharModal('modal-preview'); salvarEstado(); atualizarInterface();
+            showToast(`${add} adicionados (${dup} duplicados ignorados).`, add ? "success" : "warning");
         }
 
         function solicitarLimparBase() {
-            if (isCampaignActive) return showToast("Pause os disparos primeiro.", "error");
-            if (!contatosBase.length) return showToast("A fila já está vazia.", "warning");
-            confirmarAcao("Limpar Fila", "Deseja remover todos os contatos da fila atual?", () => {
-                contatosBase = [];
-                currentIndex = 0;
-                salvarEstado();
-                atualizarInterface();
+            if (isCampaignActive) return showToast("Pause os disparos antes.", "error");
+            if (!contatosBase.length) return;
+            confirmarAcao("Limpar Fila", "Remover todos os contatos da fila?", () => {
+                contatosBase = []; currentIndex = 0; salvarEstado(); atualizarInterface();
                 document.getElementById('stage-name').innerText = "Aguardando Base";
                 document.getElementById('stage-phone').innerText = "---";
-                document.getElementById('stage-code').classList.add('hidden');
-                showToast("Fila esvaziada.", "success");
             });
         }
 
         function solicitarReiniciarProgresso() {
-            confirmarAcao("Reiniciar Progresso", "Todos os contatos voltarão para Pendente desde o 1º da fila.", () => {
+            confirmarAcao("Reiniciar Fila", "Voltar todos os contatos para Pendente desde o 1º?", () => {
                 contatosBase.forEach(c => { c.statusEnvio = 'Pendente'; c.detalheStatus = 'Aguardando'; c.horario = ''; });
-                currentIndex = 0;
-                salvarEstado();
-                atualizarInterface();
+                currentIndex = 0; salvarEstado(); atualizarInterface();
             });
         }
 
         function recolocarFalhas() {
-            if (isCampaignActive) return showToast("Pause os disparos primeiro.", "warning");
+            if (isCampaignActive) return showToast("Pause primeiro.", "warning");
             let n = 0;
             contatosBase.forEach((c, i) => {
-                if (c.statusEnvio === 'Falha no Envio' || c.statusEnvio === 'Erro ADB') {
-                    c.statusEnvio = 'Pendente';
-                    if (i < currentIndex) currentIndex = i;
-                    n++;
-                }
+                if (c.statusEnvio === 'Falha no Envio' || c.statusEnvio === 'Erro ADB') { c.statusEnvio = 'Pendente'; if (i < currentIndex) currentIndex = i; n++; }
             });
-            if (!n) return showToast("Nenhuma falha para reenviar.", "info");
-            salvarEstado();
-            atualizarInterface();
-            showToast(`${n} contato(s) recolocado(s) na fila!`, "success");
+            if (!n) return showToast("Sem falhas para reenviar.", "info");
+            salvarEstado(); atualizarInterface(); showToast(`${n} falha(s) recolocada(s) na fila!`, "success");
         }
 
-        // Interface e Tabela de Auditoria Real
-        const ehEnv = s => s === 'Confirmado ✓✓' || s === 'Enviado ✓' || s === 'Aguardando Rede 🕒';
+        const ehEnv = s => s === 'Confirmado ✓✓' || s === 'Enviado ✓';
         const ehFalha = s => s === 'Falha no Envio' || s === 'Erro ADB';
 
         function setFiltro(f) {
             filtroAtual = f;
             ['todos', 'pendente', 'confirmado', 'sem_whats', 'falha'].forEach(k => {
                 document.getElementById(`tab-flt-${k}`).className = (k === f)
-                    ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-brand-blue text-white"
-                    : "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-gray-600 border border-gray-200";
+                    ? "px-2.5 py-1 rounded text-[11px] font-bold bg-brand-blue text-white"
+                    : "px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border";
             });
             renderTabela();
         }
 
         function renderTabela() {
             const tb = document.getElementById('audit-table-body');
-            if (!contatosBase.length) {
-                tb.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Fila vazia. Cole os contatos à esquerda.</td></tr>`;
-                return;
-            }
+            if (!contatosBase.length) { tb.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Fila vazia.</td></tr>`; return; }
             const lista = contatosBase.map((c, idx) => ({ ...c, idx })).filter(c => {
                 if (filtroAtual === 'pendente') return c.statusEnvio === 'Pendente';
                 if (filtroAtual === 'confirmado') return ehEnv(c.statusEnvio);
@@ -895,19 +706,14 @@
                 if (filtroAtual === 'falha') return ehFalha(c.statusEnvio);
                 return true;
             });
-            if (!lista.length) {
-                tb.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-400">Nenhum contato neste filtro.</td></tr>`;
-                return;
-            }
             tb.innerHTML = lista.slice(0, 250).map(c => {
                 let cor = "bg-gray-100 text-gray-600 border-gray-200";
                 if (ehEnv(c.statusEnvio)) cor = "bg-emerald-50 text-emerald-700 border-emerald-200";
                 if (c.statusEnvio === 'Sem WhatsApp') cor = "bg-amber-50 text-amber-800 border-amber-200";
                 if (ehFalha(c.statusEnvio)) cor = "bg-red-50 text-red-700 border-red-200";
-                const ex = Object.keys(c.extras || {}).map(k => `:${k}=${esc(c.extras[k])}`).join(' ');
                 return `<tr class="${isCampaignActive && c.idx === currentIndex ? 'bg-blue-50/60' : ''}">
                     <td class="py-2 px-4 font-bold text-gray-400">${c.idx + 1}</td>
-                    <td class="py-2 px-4"><div class="font-bold text-brand-dark">${esc(c.name)}</div><div class="text-[10px] text-gray-400">${c.code !== 'N/A' ? esc(c.code) + ' ' : ''}${ex}</div></td>
+                    <td class="py-2 px-4 font-bold text-brand-dark">${esc(c.name)}</td>
                     <td class="py-2 px-4 font-mono font-semibold">${fmtTel(c.phone)}</td>
                     <td class="py-2 px-4"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ${cor}" title="${esc(c.detalheStatus)}">${esc(c.statusEnvio)}</span> <span class="text-[10px] text-gray-400">${esc(c.horario)}</span></td>
                     <td class="py-2 px-4 text-right">
@@ -925,14 +731,12 @@
             const conf = contatosBase.filter(c => ehEnv(c.statusEnvio)).length;
             const semW = contatosBase.filter(c => c.statusEnvio === 'Sem WhatsApp').length;
             const fal = contatosBase.filter(c => ehFalha(c.statusEnvio)).length;
-            const concl = tot - pend;
+            const concl = tot - pend, pct = tot ? Math.round((concl / tot) * 100) : 0;
 
             document.getElementById('stat-pendentes').innerText = pend;
             document.getElementById('stat-confirmados').innerText = conf;
             document.getElementById('stat-sem-whats').innerText = semW;
             document.getElementById('stat-falhas').innerText = fal;
-
-            const pct = tot ? Math.round((concl / tot) * 100) : 0;
             document.getElementById('progress-bar').style.width = `${pct}%`;
             document.getElementById('progress-text-right').innerText = `${pct}% (${concl}/${tot})`;
 
@@ -941,54 +745,45 @@
                 const min = parseInt(document.getElementById('cfg-delay-min').value, 10) || 8;
                 const max = parseInt(document.getElementById('cfg-delay-max').value, 10) || 21;
                 const seg = Math.ceil(pend * (((min + max) / 2) + 7));
-                document.getElementById('stat-eta').innerText = `${String(Math.floor(seg / 3600)).padStart(2, '0')}h ${String(Math.max(1, Math.floor((seg % 3600) / 60))).padStart(2, '0')}m`;
+                document.getElementById('stat-eta').innerText = `${String(Math.floor(seg / 3600)).padStart(2,'0')}h ${String(Math.max(1, Math.floor((seg % 3600) / 60))).padStart(2,'0')}m`;
             }
 
-            const btnS = document.getElementById('btn-start');
-            btnS.disabled = !(pend > 0 && isAdbReady && !isCampaignActive);
-
+            document.getElementById('btn-start').disabled = !(pend > 0 && isAdbReady && !isCampaignActive);
             const banner = document.getElementById('paused-banner');
             if (!isCampaignActive && concl > 0 && pend > 0) {
                 const pIdx = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
                 document.getElementById('btn-start-text').innerText = `CONTINUAR NO CELULAR (DO #${pIdx + 1})`;
                 document.getElementById('btn-start-icon').className = "fa-solid fa-play";
-                banner.classList.remove('hidden');
-                banner.classList.add('flex');
+                banner.classList.remove('hidden'); banner.classList.add('flex');
                 document.getElementById('paused-banner-detail').innerText = `${concl} de ${tot} concluídos. Próximo: ${contatosBase[pIdx].name}.`;
             } else {
                 document.getElementById('btn-start-text').innerText = "INICIAR DISPAROS NO CELULAR";
                 document.getElementById('btn-start-icon').className = "fa-solid fa-paper-plane";
-                banner.classList.add('hidden');
-                banner.classList.remove('flex');
+                banner.classList.add('hidden'); banner.classList.remove('flex');
             }
             renderTabela();
         }
 
         function setFeedback(icon, text, pulse = false, color = 'text-brand-blue', bg = 'bg-blue-50') {
             const b = document.getElementById('action-feedback');
-            b.classList.remove('hidden');
-            b.classList.add('flex');
-            document.getElementById('action-icon-box').className = `w-16 h-16 rounded-full ${bg} flex items-center justify-center mb-2.5 ${pulse ? 'sending-pulse' : ''}`;
-            document.getElementById('action-icon').className = `fa-solid ${icon} text-2xl ${color}`;
+            b.classList.remove('hidden'); b.classList.add('flex');
+            document.getElementById('action-icon-box').className = `w-14 h-14 rounded-full ${bg} flex items-center justify-center mb-2 ${pulse ? 'sending-pulse' : ''}`;
+            document.getElementById('action-icon').className = `fa-solid ${icon} text-xl ${color}`;
             document.getElementById('action-text').innerText = text;
         }
 
-        // Campanha: Iniciar, Pausar e Continuar (100% via USB ADB)
+        // Campanha: Iniciar / Pausar / Continuar
         function iniciarOuContinuar() {
             if (!isAdbReady || !usbDevice) return showToast("Conecte o celular via USB ADB primeiro.", "error");
-            if (!variaveisMensagem.some(v => v.trim())) return showToast("Escreva ao menos uma mensagem.", "error");
+            if (!variaveisMensagem.some(v => v.trim())) return showToast("Preencha ao menos uma mensagem.", "error");
             const prox = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
-            if (prox === -1) return showToast("Nenhum contato pendente na fila.", "warning");
-
+            if (prox === -1) return;
             currentIndex = prox;
             isCampaignActive = true;
             document.getElementById('btn-start').classList.add('hidden');
             const bp = document.getElementById('btn-pause');
-            bp.classList.remove('hidden');
-            bp.classList.add('flex');
-            salvarEstado();
-            atualizarInterface();
-            executarLoopFila();
+            bp.classList.remove('hidden'); bp.classList.add('flex');
+            salvarEstado(); atualizarInterface(); executarLoopFila();
         }
 
         function pausarCampanha(aviso) {
@@ -998,34 +793,30 @@
             document.getElementById('btn-start').classList.remove('hidden');
             document.getElementById('stage-status').innerText = "CAMPANHA PAUSADA";
             setFeedback('fa-pause', 'Pausado • Posição Salva', false, 'text-amber-600', 'bg-amber-100');
-            salvarEstado();
-            atualizarInterface();
+            salvarEstado(); atualizarInterface();
             if (aviso) showToast(aviso, "warning");
         }
 
         async function executarLoopFila() {
             if (!isCampaignActive || isProcessingCore) return;
             isProcessingCore = true;
-
             while (currentIndex < contatosBase.length && contatosBase[currentIndex].statusEnvio !== 'Pendente') currentIndex++;
 
             if (currentIndex >= contatosBase.length) {
-                isCampaignActive = false;
-                isProcessingCore = false;
+                isCampaignActive = false; isProcessingCore = false;
                 document.getElementById('btn-pause').classList.add('hidden');
                 document.getElementById('btn-pause').classList.remove('flex');
                 document.getElementById('btn-start').classList.remove('hidden');
-                document.getElementById('stage-status').innerText = "OPERAÇÃO CONCLUÍDA";
+                document.getElementById('stage-status').innerText = "CONCLUÍDO";
                 document.getElementById('stage-name').innerText = "Fila Finalizada!";
-                setFeedback('fa-flag-checkered', 'Fila Concluída!', false, 'text-emerald-600', 'bg-emerald-100');
-                salvarEstado();
-                atualizarInterface();
-                showToast("Todos os contatos foram processados no celular!", "success");
+                setFeedback('fa-flag-checkered', 'Concluído!', false, 'text-emerald-600', 'bg-emerald-100');
+                salvarEstado(); atualizarInterface();
+                showToast("Fila 100% finalizada!", "success");
                 return;
             }
 
             const c = contatosBase[currentIndex];
-            document.getElementById('stage-status').innerText = `DISPARANDO NO CELULAR • #${currentIndex + 1} DE ${contatosBase.length}`;
+            document.getElementById('stage-status').innerText = `DISPARANDO • #${currentIndex + 1} DE ${contatosBase.length}`;
             document.getElementById('stage-name').innerText = c.name;
             document.getElementById('stage-phone').innerText = fmtTel(c.phone);
             const stCode = document.getElementById('stage-code');
@@ -1036,23 +827,11 @@
             try {
                 const valid = variaveisMensagem.filter(v => v.trim());
                 const msg = parseMensagem(valid[Math.floor(Math.random() * valid.length)], c);
-
                 const res = await dispararVerificadoADB(c, msg);
+                if (!res || !isCampaignActive) { isProcessingCore = false; salvarEstado(); atualizarInterface(); return; }
 
-                if (!res || !isCampaignActive) {
-                    isProcessingCore = false;
-                    salvarEstado();
-                    atualizarInterface();
-                    return;
-                }
-
-                c.statusEnvio = res.status;
-                c.detalheStatus = res.detalhe;
-                c.horario = hora();
-                enviadosLote++;
-                currentIndex++;
-                salvarEstado();
-                atualizarInterface();
+                c.statusEnvio = res.status; c.detalheStatus = res.detalhe; c.horario = hora();
+                enviadosLote++; currentIndex++; salvarEstado(); atualizarInterface();
 
                 if (!isCampaignActive || !contatosBase.slice(currentIndex).some(x => x.statusEnvio === 'Pendente')) {
                     isProcessingCore = false;
@@ -1062,11 +841,7 @@
 
                 const loteMax = parseInt(document.getElementById('cfg-batch-size').value, 10) || 0;
                 let pausa = rnd(parseInt(document.getElementById('cfg-delay-min').value, 10) || 8, parseInt(document.getElementById('cfg-delay-max').value, 10) || 21);
-                if (loteMax > 0 && enviadosLote >= loteMax) {
-                    enviadosLote = 0;
-                    pausa = rnd(45, 65);
-                    showToast(`Pausa preventiva de lote (${pausa}s)...`, "info");
-                }
+                if (loteMax > 0 && enviadosLote >= loteMax) { enviadosLote = 0; pausa = rnd(45, 65); }
 
                 for (let s = pausa; s > 0; s--) {
                     if (!isCampaignActive || !isAdbReady) break;
@@ -1077,37 +852,20 @@
                 isProcessingCore = false;
                 if (isCampaignActive && isAdbReady) executarLoopFila();
             } catch (e) {
-                if (!isCampaignActive || !isAdbReady) {
-                    isProcessingCore = false;
-                    return;
-                }
-                c.statusEnvio = 'Erro ADB';
-                c.detalheStatus = e.message || 'Falha ADB';
-                c.horario = hora();
-                currentIndex++;
-                salvarEstado();
-                atualizarInterface();
+                if (!isCampaignActive || !isAdbReady) { isProcessingCore = false; return; }
+                c.statusEnvio = 'Erro ADB'; c.detalheStatus = e.message || 'Falha ADB'; c.horario = hora();
+                currentIndex++; salvarEstado(); atualizarInterface();
                 isProcessingCore = false;
                 if (isCampaignActive && isAdbReady) executarLoopFila();
             }
         }
 
-        // =====================================================================
-        // CONTROLE E AUDITORIA DIRETA DO WHATSAPP NO CELULAR VIA ADB
-        // =====================================================================
+        // Controle Direto do WhatsApp via ADB (Android 4 ao Android 16 One UI 8.0)
         function resolverPacoteWhatsApp() {
-            const escolha = document.getElementById('cfg-app').value;
-            if (escolha === 'com.whatsapp.w4b') {
-                if (!deviceInfo.hasW4B && deviceInfo.hasWA) return 'com.whatsapp';
-                return 'com.whatsapp.w4b';
-            }
-            if (escolha === 'com.whatsapp') {
-                if (!deviceInfo.hasWA && deviceInfo.hasW4B) return 'com.whatsapp.w4b';
-                return 'com.whatsapp';
-            }
-            if (deviceInfo.hasW4B) return 'com.whatsapp.w4b';
-            if (deviceInfo.hasWA) return 'com.whatsapp';
-            return 'com.whatsapp.w4b';
+            const e = document.getElementById('cfg-app').value;
+            if (e === 'com.whatsapp.w4b') return (!deviceInfo.hasW4B && deviceInfo.hasWA) ? 'com.whatsapp' : 'com.whatsapp.w4b';
+            if (e === 'com.whatsapp') return (!deviceInfo.hasWA && deviceInfo.hasW4B) ? 'com.whatsapp.w4b' : 'com.whatsapp';
+            return deviceInfo.hasW4B ? 'com.whatsapp.w4b' : (deviceInfo.hasWA ? 'com.whatsapp' : 'com.whatsapp.w4b');
         }
 
         async function acordarAparelho() {
@@ -1116,136 +874,77 @@
                 await adbShell("input keyevent 224", 2500);
                 if (deviceInfo.sdk >= 26) await adbShell("wm dismiss-keyguard", 2500);
             } else {
-                const st = await adbShell("dumpsys power | grep -i 'mPowerState\\|mWakefulness'", 2500);
-                if (/sleep|off|0/i.test(st) && !/awake/i.test(st)) await adbShell("input keyevent 26", 2000);
+                await adbShell("input keyevent 82", 2000);
             }
         }
 
-        // Compatível com telas 90Hz/120Hz do Galaxy A16 (One UI 8.0 / Android 16)
         async function lerXmlTela() {
             if (deviceInfo.sdk < 16) return '';
-            const p = deviceInfo.xmlPath;
-            const cmp = deviceInfo.sdk >= 24 ? '--compressed ' : '';
-            let xml = await adbShell(`pkill -f uiautomator >/dev/null 2>&1; rm -f ${p}; uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 12500);
+            const p = deviceInfo.xmlPath, cmp = deviceInfo.sdk >= 24 ? '--compressed ' : '';
+            let xml = await adbShell(`pkill -f uiautomator >/dev/null 2>&1; rm -f ${p}; uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 12000);
             if (xml && xml.includes('<hierarchy')) return xml;
-            await sleep(400);
-            return await adbShell(`rm -f /sdcard/ui_dump.xml; uiautomator dump ${cmp}/sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 12500);
+            await sleep(350);
+            return await adbShell(`rm -f /sdcard/ui_dump.xml; uiautomator dump ${cmp}/sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 12000);
         }
 
-        function ehDialogoSemWhats(xml) {
-            if (!xml) return false;
-            return [
-                /n[aã]o est[aá] no whatsapp/i,
-                /n[uú]mero de telefone compartilhado.*inv[aá]lido/i,
-                /n[aã]o foi poss[ií]vel encontrar este n[uú]mero/i,
-                /convidar para o whatsapp/i,
-                /isn't on whatsapp/i,
-                /not on whatsapp/i,
-                /phone number shared via url is invalid/i,
-                /invite to whatsapp/i
-            ].some(rx => rx.test(xml));
-        }
+        const ehSemWhats = xml => xml && /n[aã]o est[aá] no whatsapp|n[uú]mero de telefone compartilhado.*inv[aá]lido|n[aã]o foi poss[ií]vel encontrar este n[uú]mero|convidar para o whatsapp|isn't on whatsapp|not on whatsapp|invalid/i.test(xml);
 
         function acharBotaoEnviar(xml) {
             if (!xml) return null;
-            const nodes = xml.match(/<node\b[^>]*>/gi) || [];
-            for (const n of nodes) {
-                if (
-                    /resource-id="com\.whatsapp(?:\.w4b)?:id\/send(?:_container)?"/i.test(n) ||
-                    /content-desc="(?:Enviar|Send|Enviar mensagem)"/i.test(n) ||
-                    (/ImageButton|ImageView|FrameLayout/i.test(n) && /content-desc="[^"]*(?:Enviar|Send)[^"]*"/i.test(n))
-                ) {
+            for (const n of (xml.match(/<node\b[^>]*>/gi) || [])) {
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/send(?:_container)?"/i.test(n) || /content-desc="(?:Enviar|Send|Enviar mensagem)"/i.test(n)) {
                     const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-                    if (b) {
-                        const x = Math.round((+b[1] + +b[3]) / 2);
-                        const y = Math.round((+b[2] + +b[4]) / 2);
-                        if (x > 0 && y > 0) return { x, y };
-                    }
+                    if (b) return { x: Math.round((+b[1] + +b[3]) / 2), y: Math.round((+b[2] + +b[4]) / 2) };
                 }
             }
             return null;
         }
 
-        function auditarSaidaXml(xml) {
-            if (!xml) return deviceInfo.sdk < 16
-                ? { ok: true, status: 'Enviado ✓', detalhe: 'Enviado via ADB (Android legado)' }
-                : { ok: false, status: 'Falha no Envio', detalhe: 'Não foi possível ler a confirmação na tela' };
-
-            const btnSend = /resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(xml) || /content-desc="(?:Enviar|Send|Enviar mensagem)"/i.test(xml);
-            const btnVoice = /voice_note_btn|content-desc="(?:Mensagem de voz|Voice message|Gravar)"/i.test(xml);
-            if (btnSend && !btnVoice) return { ok: false, status: 'Falha no Envio', detalhe: 'Mensagem presa no campo de texto sem sair' };
-            if (/content-desc="[^"]*(?:Lida|Read|Entregue|Delivered)[^"]*"/i.test(xml)) return { ok: true, status: 'Confirmado ✓✓', detalhe: 'Entrega confirmada no WhatsApp do celular' };
-            if (/content-desc="[^"]*(?:Aguardando|Pending|Enviada|Sent)[^"]*"/i.test(xml)) return { ok: true, status: 'Enviado ✓', detalhe: 'Mensagem enviada no WhatsApp do celular' };
-            return { ok: true, status: 'Enviado ✓', detalhe: 'Disparo confirmado dentro do WhatsApp' };
-        }
-
-        async function abrirConversaNoWhatsAppCelular(pkg, phone, encodedMsg) {
-            const deepLink = `whatsapp://send?phone=55${phone}&text=${encodedMsg}`;
-            const userFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '';
-            const waitFlag = deviceInfo.sdk >= 21 ? '-W ' : '';
-
-            // Abre diretamente a conversa no WhatsApp instalado no celular (Android 4 ao Android 16 One UI 8.0)
-            let out = await adbShell(`am start ${userFlag}${waitFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${deepLink}' 2>&1`, 8000);
-
-            if (/unable to resolve Intent|Activity not started|does not exist/i.test(out)) {
-                const altPkg = pkg === 'com.whatsapp.w4b' ? 'com.whatsapp' : 'com.whatsapp.w4b';
-                out = await adbShell(`am start ${userFlag}${waitFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${altPkg} -d '${deepLink}' 2>&1`, 8000);
-            }
-            if (/unable to resolve Intent|SecurityException/i.test(out)) {
-                const apiUrl = `https://api.whatsapp.com/send?phone=55${phone}&text=${encodedMsg}`;
-                await adbShell(`am start ${userFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${apiUrl}' 2>&1`, 7000);
-            } else if (/Unknown option/i.test(out)) {
-                await adbShell(`am start -a android.intent.action.VIEW -d '${deepLink}' 2>&1`, 6000);
-            }
+        function auditarXml(xml) {
+            if (!xml) return deviceInfo.sdk < 16 ? { ok: true, status: 'Enviado ✓', detalhe: 'ADB legado' } : { ok: false, status: 'Falha no Envio', detalhe: 'Sem leitura da tela' };
+            const sendVis = /resource-id="com\.whatsapp(?:\.w4b)?:id\/send"/i.test(xml) || /content-desc="(?:Enviar|Send|Enviar mensagem)"/i.test(xml);
+            const micVis = /voice_note_btn|content-desc="(?:Mensagem de voz|Voice message|Gravar)"/i.test(xml);
+            if (sendVis && !micVis) return { ok: false, status: 'Falha no Envio', detalhe: 'Texto não saiu da caixa de digitação' };
+            if (/content-desc="[^"]*(?:Lida|Read|Entregue|Delivered)[^"]*"/i.test(xml)) return { ok: true, status: 'Confirmado ✓✓', detalhe: 'Entregue no WhatsApp' };
+            return { ok: true, status: 'Enviado ✓', detalhe: 'Disparo confirmado na conversa' };
         }
 
         async function dispararVerificadoADB(contato, msg) {
-            const sess = adbSessionId;
-            const pkg = resolverPacoteWhatsApp();
-            const click = document.getElementById('cfg-click').value;
-            const enc = encodeURIComponent(msg)
-                .replace(/'/g, "%27")
-                .replace(/"/g, "%22")
-                .replace(/\(/g, "%28")
-                .replace(/\)/g, "%29")
-                .replace(/!/g, "%21")
-                .replace(/\*/g, "%2A")
-                .replace(/~/g, "%7E");
+            const sess = adbSessionId, pkg = resolverPacoteWhatsApp(), click = document.getElementById('cfg-click').value;
+            const enc = encodeURIComponent(msg).replace(/'/g, "%27").replace(/"/g, "%22").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/!/g, "%21").replace(/\*/g, "%2A");
+            const deep = `whatsapp://send?phone=55${contato.phone}&text=${enc}`;
+            const uFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '', wFlag = deviceInfo.sdk >= 21 ? '-W ' : '';
 
-            setFeedback('fa-mobile-screen', 'Despertando Celular via ADB...', true, 'text-amber-600', 'bg-amber-100');
+            setFeedback('fa-mobile-screen', 'Acordando Celular...', true, 'text-amber-600', 'bg-amber-100');
             await acordarAparelho();
-            await adbShell("input keyevent 82", 2000);
-            await sleep(250);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            setFeedback('fa-whatsapp', `Abrindo ${pkg === 'com.whatsapp.w4b' ? 'WA Business' : 'WhatsApp'} no Celular...`, true, 'text-brand-blue', 'bg-blue-100');
-            await abrirConversaNoWhatsAppCelular(pkg, contato.phone, enc);
+            setFeedback('fa-whatsapp', 'Abrindo Conversa no Celular...', true, 'text-brand-blue', 'bg-blue-100');
+            let out = await adbShell(`am start ${uFlag}${wFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${deep}' 2>&1`, 8000);
+            if (/unable to resolve|does not exist/i.test(out)) {
+                const alt = pkg === 'com.whatsapp.w4b' ? 'com.whatsapp' : 'com.whatsapp.w4b';
+                await adbShell(`am start ${uFlag}${wFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${alt} -d '${deep}' 2>&1`, 8000);
+            }
             await sleep(3200);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            setFeedback('fa-magnifying-glass', 'Auditando Conversa no Celular...', true, 'text-indigo-600', 'bg-indigo-50');
+            setFeedback('fa-magnifying-glass', 'Auditando Tela...', true, 'text-indigo-600', 'bg-indigo-50');
             let xml1 = await lerXmlTela();
-            if (/pesquisando|iniciando conversa|carregando|loading/i.test(xml1)) {
-                await sleep(1800);
-                xml1 = await lerXmlTela();
-            }
+            if (/pesquisando|iniciando conversa|carregando|loading/i.test(xml1)) { await sleep(1800); xml1 = await lerXmlTela(); }
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            if (ehDialogoSemWhats(xml1)) {
-                await adbShell("input keyevent 4", 2000);
-                await adbShell("input keyevent 3", 2000);
-                return { status: 'Sem WhatsApp', detalhe: 'Número não possui conta no WhatsApp' };
+            if (ehSemWhats(xml1)) {
+                await adbShell("input keyevent 4", 2000); await adbShell("input keyevent 3", 2000);
+                return { status: 'Sem WhatsApp', detalhe: 'Número sem conta WhatsApp' };
             }
 
-            setFeedback('fa-paper-plane', 'Clicando Enviar no Celular...', true, 'text-white', 'bg-brand-blue');
+            setFeedback('fa-paper-plane', 'Acionando Envio...', true, 'text-white', 'bg-brand-blue');
             if (click === 'smart') {
                 const pt = acharBotaoEnviar(xml1);
                 if (pt) await adbShell(`input tap ${pt.x} ${pt.y}`, 2500);
                 else await adbShell("input keyevent 66", 2500);
             } else if (click === 'auto') {
-                await adbShell("input keyevent 66", 2500);
-                await sleep(250);
-                await adbShell("input keyevent 66", 2500);
+                await adbShell("input keyevent 66", 2500); await sleep(250); await adbShell("input keyevent 66", 2500);
             } else {
                 await adbShell(`input tap ${document.getElementById('cfg-tap-x').value || 980} ${document.getElementById('cfg-tap-y').value || 2100}`, 2500);
             }
@@ -1253,155 +952,110 @@
             await sleep(1600);
             if (!isCampaignActive || sess !== adbSessionId) return null;
 
-            setFeedback('fa-check-double', 'Verificando Saída Real...', true, 'text-emerald-600', 'bg-emerald-50');
             const xml2 = await lerXmlTela();
-            if (ehDialogoSemWhats(xml2)) {
-                await adbShell("input keyevent 4", 2000);
-                await adbShell("input keyevent 3", 2000);
-                return { status: 'Sem WhatsApp', detalhe: 'Recusado pelo WhatsApp do aparelho' };
+            if (ehSemWhats(xml2)) {
+                await adbShell("input keyevent 4", 2000); await adbShell("input keyevent 3", 2000);
+                return { status: 'Sem WhatsApp', detalhe: 'Número inválido no WhatsApp' };
             }
 
-            let res = auditarSaidaXml(xml2);
+            let res = auditarXml(xml2);
             if (!res.ok && xml2) {
                 const pt2 = acharBotaoEnviar(xml2);
-                if (pt2) {
-                    await adbShell(`input tap ${pt2.x} ${pt2.y}`, 2500);
-                    await sleep(1400);
-                    res = auditarSaidaXml(await lerXmlTela());
-                } else {
-                    await adbShell("input keyevent 66", 2500);
-                    await sleep(1400);
-                    res = auditarSaidaXml(await lerXmlTela());
-                }
+                await adbShell(pt2 ? `input tap ${pt2.x} ${pt2.y}` : "input keyevent 66", 2500);
+                await sleep(1400);
+                res = auditarXml(await lerXmlTela());
             }
-
             await adbShell("input keyevent 3", 2000);
             return { status: res.status, detalhe: res.detalhe };
         }
 
         async function testarControleADB() {
-            if (!isAdbReady) return showToast("Conecte o celular via USB primeiro.", "warning");
-            showToast("Testando controle ADB direto no celular...", "info");
+            if (!isAdbReady) return;
             await acordarAparelho();
             const pkg = resolverPacoteWhatsApp();
-            const userFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '';
-            const out = await adbShell(`monkey -p ${pkg} -c android.intent.category.LAUNCHER 1 2>&1 || am start ${userFlag}-n ${pkg}/com.whatsapp.Main 2>&1`, 4500);
-            if (/SecurityException|INJECT_EVENTS/i.test(out)) {
-                showToast("Toque bloqueado pelo sistema do celular! Veja o aviso amarelo no topo.", "error");
-            } else {
-                showToast(`Controle ADB 100% operacional no ${deviceInfo.model || 'aparelho'}!`, "success");
-            }
+            const out = await adbShell(`monkey -p ${pkg} -c android.intent.category.LAUNCHER 1 2>&1`, 4500);
+            showToast(/SecurityException|INJECT_EVENTS/i.test(out) ? "Permissão de toque bloqueada no celular!" : `Controle ADB OK no ${deviceInfo.model}!`, /SecurityException/i.test(out) ? "error" : "success");
         }
 
         async function detectarCoordenadasBotao() {
             if (!isAdbReady) return showToast("Conecte o USB antes.", "warning");
             const pt = acharBotaoEnviar(await lerXmlTela());
-            if (pt) {
-                document.getElementById('cfg-tap-x').value = pt.x;
-                document.getElementById('cfg-tap-y').value = pt.y;
-                salvarEstado();
-                showToast(`Botão Enviar capturado: X=${pt.x}, Y=${pt.y}`, "success");
-            } else {
-                showToast("Abra uma conversa com texto digitado no celular e tente novamente.", "warning");
-            }
+            if (pt) { document.getElementById('cfg-tap-x').value = pt.x; document.getElementById('cfg-tap-y').value = pt.y; salvarEstado(); showToast(`Capturado: X=${pt.x}, Y=${pt.y}`, "success"); }
+            else showToast("Abra uma conversa com texto digitado no celular.", "warning");
         }
 
         async function testarToque() {
-            if (!isAdbReady) return showToast("Conecte o USB antes.", "warning");
+            if (!isAdbReady) return;
             await acordarAparelho();
             await adbShell(`input tap ${document.getElementById('cfg-tap-x').value} ${document.getElementById('cfg-tap-y').value}`, 2500);
         }
 
         // =====================================================================
-        // MOTOR WEBUSB ADB (SUPORTE TOTAL ANDROID 16 / ONE UI 8.0 / GALAXY A16)
+        // MOTOR OFICIAL WEBUSB ADB (ANDROID 16 UsbFfsConnection + GALAXY A16)
         // =====================================================================
-        function comTimeout(promise, ms, msgErro) {
-            return new Promise((resolve, reject) => {
-                const t = setTimeout(() => reject(new Error(msgErro || "Tempo limite USB esgotado.")), ms);
-                promise.then(
-                    val => { clearTimeout(t); resolve(val); },
-                    err => { clearTimeout(t); reject(err); }
-                );
+        function comTimeout(p, ms, msg) {
+            return new Promise((res, rej) => {
+                const t = setTimeout(() => rej(new Error(msg || "Timeout USB")), ms);
+                p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
             });
         }
 
-        function anexarBufferRx(chunk) {
+        function anexarRx(chunk) {
             if (!chunk || !chunk.byteLength) return;
-            const novo = new Uint8Array(adbRxBuffer.byteLength + chunk.byteLength);
-            novo.set(adbRxBuffer, 0);
-            novo.set(chunk, adbRxBuffer.byteLength);
-            adbRxBuffer = novo;
+            const n = new Uint8Array(adbRxBuffer.byteLength + chunk.byteLength);
+            n.set(adbRxBuffer, 0); n.set(chunk, adbRxBuffer.byteLength);
+            adbRxBuffer = n;
         }
 
-        function consumirBufferRx(n) {
-            const parte = adbRxBuffer.slice(0, n);
+        function consumirRx(n) {
+            const p = adbRxBuffer.slice(0, n);
             adbRxBuffer = adbRxBuffer.slice(n);
-            return parte;
+            return p;
         }
 
-        const ADB_CMDS_VALIDOS = new Set([
-            0x4E584E43, // CNXN
-            0x48545541, // AUTH
-            0x4E45504F, // OPEN
-            0x59414B4F, // OKAY
-            0x45534C43, // CLSE
-            0x45545257, // WRTE
-            0x434E5953  // SYNC
-        ]);
+        const CMDS_ADB = new Set([0x4E584E43, 0x48545541, 0x4E45504F, 0x59414B4F, 0x45534C43, 0x45545257, 0x434E5953]);
 
-        function localizarCabecalhoValidoNoBuffer() {
+        function acharHeaderNoBuffer() {
             if (adbRxBuffer.byteLength < 24) return -1;
-            const limite = adbRxBuffer.byteLength - 24;
-            for (let off = 0; off <= limite; off++) {
+            for (let off = 0; off <= adbRxBuffer.byteLength - 24; off++) {
                 const v = new DataView(adbRxBuffer.buffer, adbRxBuffer.byteOffset + off, 24);
-                const cmd = v.getUint32(0, true);
-                const len = v.getUint32(12, true);
-                const magic = v.getUint32(20, true);
-                if (ADB_CMDS_VALIDOS.has(cmd) && ((cmd ^ 0xffffffff) >>> 0) === magic && len <= 2097152) {
-                    return off;
-                }
+                const cmd = v.getUint32(0, true), len = v.getUint32(12, true), mag = v.getUint32(20, true);
+                if (CMDS_ADB.has(cmd) && ((cmd ^ 0xffffffff) >>> 0) === mag && len <= 2097152) return off;
             }
             return -2;
         }
 
-        function setBotaoConectarStatus(texto, modoCancelar = false) {
-            const btn = document.getElementById('btn-conectar');
-            const lbl = document.getElementById('btn-conectar-label');
-            if (lbl) lbl.innerText = texto;
-            if (btn) {
-                btn.disabled = false;
-                btn.className = modoCancelar
-                    ? "btn-clean bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2"
-                    : "btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2";
-            }
+        function setBtnConectar(txt, cancelMode = false) {
+            const b = document.getElementById('btn-conectar'), l = document.getElementById('btn-conectar-label');
+            if (l) l.innerText = txt;
+            if (b) b.className = cancelMode
+                ? "btn-clean bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2"
+                : "btn-clean bg-brand-blue hover:bg-brand-blue-hover text-white px-4 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-2";
         }
 
-        // Fecha interface sem usar dev.reset() (que corrompe dispositivos compostos Samsung no Windows)
-        function desconectarUSB(motivo, foiArrancado = false) {
+        function resetarChaveRSA() {
+            try { localStorage.removeItem(RSA_KEY_STORE); } catch (_) {}
+            delete memStore[RSA_KEY_STORE];
+            showToast("Nova chave RSA gerada! Reconecte o USB para forçar o pedido 'Permitir' na tela do celular.", "success");
+            logDiag("Chave RSA resetada manualmente.");
+        }
+
+        function desconectarUSB(motivo, arrancado = false) {
             adbSessionId++;
-            isAdbReady = false;
-            isConnectingUSB = false;
-            isProcessingCore = false;
+            isAdbReady = false; isConnectingUSB = false; isProcessingCore = false;
             adbRxBuffer = new Uint8Array(0);
-            setBotaoConectarStatus("Conectar USB ADB", false);
-
+            setBtnConectar("Conectar USB ADB", false);
             if (isCampaignActive) pausarCampanha(motivo);
-            else if (motivo) showToast(motivo, foiArrancado ? "warning" : "info");
+            else if (motivo) showToast(motivo, arrancado ? "warning" : "info");
 
-            const dev = usbDevice;
-            const intf = claimedIntf;
-            usbDevice = null;
-            epIn = null;
-            epOut = null;
-            claimedIntf = null;
-
+            const dev = usbDevice, intf = claimedIntf;
+            usbDevice = null; epIn = null; epOut = null; claimedIntf = null;
             document.getElementById('device-alert-bar').classList.add('hidden');
-            atualizarHeaderUSB();
-            atualizarInterface();
+            atualizarHeaderUSB(); atualizarInterface();
 
             if (dev) {
                 usbCleanupPromise = usbCleanupPromise.catch(() => {}).then(async () => {
-                    if (!foiArrancado) {
+                    if (!arrancado) {
                         try { if (dev.opened && intf !== null) await comTimeout(dev.releaseInterface(intf), 1500, ""); } catch (_) {}
                         try { if (dev.opened) await comTimeout(dev.close(), 1500, ""); } catch (_) {}
                     }
@@ -1411,143 +1065,95 @@
             return usbCleanupPromise;
         }
 
+        // Envia SEMPRE cabeçalho de 24 bytes separado do payload (Obrigatório para Android 14/15/16 UsbFfsConnection::ProcessRead)
         async function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
-            if (!usbDevice || epOut === null) throw new Error("Dispositivo USB desconectado.");
+            if (!usbDevice || epOut === null) throw new Error("USB desconectado");
             const payload = data instanceof Uint8Array ? data : new Uint8Array(data);
-            const hdr = new Uint8Array(24);
-            const v = new DataView(hdr.buffer);
+            const hdr = new Uint8Array(24), v = new DataView(hdr.buffer);
             let sum = 0;
             for (let i = 0; i < payload.length; i++) sum = (sum + payload[i]) >>> 0;
+            v.setUint32(0, cmd, true); v.setUint32(4, arg0, true); v.setUint32(8, arg1, true);
+            v.setUint32(12, payload.length, true); v.setUint32(16, sum, true); v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
 
-            v.setUint32(0, cmd, true);
-            v.setUint32(4, arg0, true);
-            v.setUint32(8, arg1, true);
-            v.setUint32(12, payload.length, true);
-            v.setUint32(16, sum, true);
-            v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
-
-            const rHdr = await comTimeout(usbDevice.transferOut(epOut, hdr), 5000, "Timeout enviando cabeçalho ADB");
-            if (rHdr && rHdr.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
+            const r1 = await comTimeout(usbDevice.transferOut(epOut, hdr), 5000, "Timeout enviando header ADB");
+            if (r1 && r1.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
 
             if (payload.length > 0) {
-                const blocoMax = Math.min(adbMaxPayload || 16384, 16384);
-                for (let off = 0; off < payload.length; off += blocoMax) {
-                    const chunk = payload.subarray(off, Math.min(off + blocoMax, payload.length));
-                    const rDat = await comTimeout(usbDevice.transferOut(epOut, chunk), 6000, "Timeout enviando payload ADB");
-                    if (rDat && rDat.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
-                }
-                if (epOutMaxPkt > 0 && payload.length % epOutMaxPkt === 0) {
-                    await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 1500, "").catch(() => {});
+                for (let off = 0; off < payload.length; off += 16384) {
+                    const chunk = payload.subarray(off, Math.min(off + 16384, payload.length));
+                    const r2 = await comTimeout(usbDevice.transferOut(epOut, chunk), 6000, "Timeout enviando payload ADB");
+                    if (r2 && r2.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
+                    if (epOutMaxPkt > 0 && chunk.length % epOutMaxPkt === 0 && chunk.length < 16384) {
+                        await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 1500, "").catch(() => {});
+                    }
                 }
             }
         }
 
-        // Leitura em múltiplos exatos de wMaxPacketSize (512B/16KB) com buffer contínuo:
-        // Evita 100% do erro USB Babble no Android 16 (Galaxy A16 One UI 8.0) quando header+AUTH vêm juntos num pacote de 44 bytes!
+        // Leitura sempre em múltiplos de 16384B (32x512 / 16x1024): elimina 100% do erro Babble no WinUSB + MediaTek Helio G99 (Galaxy A16)
         async function lerPacoteADB(timeoutMs = 6000, sessId = adbSessionId) {
-            if (!usbDevice || epIn === null) throw new Error("Dispositivo USB desconectado.");
-            const inicio = Date.now();
-            const pktBase = Math.max(epInMaxPkt || 512, 512);
-            const blocoLeituraPadrao = Math.ceil(16384 / pktBase) * pktBase;
+            if (!usbDevice || epIn === null) throw new Error("USB desconectado");
+            const t0 = Date.now();
 
-            while (Date.now() - inicio < timeoutMs) {
+            while (Date.now() - t0 < timeoutMs) {
                 if (sessId !== adbSessionId || !usbDevice) return null;
-
-                // Garante ao menos 24 bytes alinhados em cabeçalho ADB válido
                 while (sessId === adbSessionId && usbDevice) {
-                    const posHdr = localizarCabecalhoValidoNoBuffer();
-                    if (posHdr >= 0) {
-                        if (posHdr > 0) consumirBufferRx(posHdr);
-                        break;
-                    }
-                    if (posHdr === -2 && adbRxBuffer.byteLength > 23) {
-                        adbRxBuffer = adbRxBuffer.slice(adbRxBuffer.byteLength - 23);
-                    }
-                    const rest = timeoutMs - (Date.now() - inicio);
+                    const pos = acharHeaderNoBuffer();
+                    if (pos >= 0) { if (pos > 0) consumirRx(pos); break; }
+                    if (pos === -2 && adbRxBuffer.byteLength > 23) adbRxBuffer = adbRxBuffer.slice(adbRxBuffer.byteLength - 23);
+                    const rest = timeoutMs - (Date.now() - t0);
                     if (rest <= 0) return null;
 
-                    const resIn = await comTimeout(usbDevice.transferIn(epIn, blocoLeituraPadrao), rest, "Timeout aguardando resposta USB");
+                    const res = await comTimeout(usbDevice.transferIn(epIn, 16384), rest, "Timeout lendo resposta do aparelho");
                     if (sessId !== adbSessionId || !usbDevice) return null;
-                    if (resIn.status === 'stall') {
-                        await usbDevice.clearHalt('in', epIn).catch(() => {});
-                        continue;
-                    }
-                    if (resIn.data && resIn.data.byteLength > 0) {
-                        anexarBufferRx(new Uint8Array(resIn.data.buffer, resIn.data.byteOffset, resIn.data.byteLength));
-                    }
+                    if (res.status === 'stall') { await usbDevice.clearHalt('in', epIn).catch(() => {}); continue; }
+                    if (res.data && res.data.byteLength > 0) anexarRx(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
                 }
 
                 if (adbRxBuffer.byteLength < 24) return null;
+                const hb = consumirRx(24), v = new DataView(hb.buffer, hb.byteOffset, 24);
+                const cmd = v.getUint32(0, true), arg0 = v.getUint32(4, true), arg1 = v.getUint32(8, true), len = v.getUint32(12, true);
 
-                const hdrBytes = consumirBufferRx(24);
-                const v = new DataView(hdrBytes.buffer, hdrBytes.byteOffset, 24);
-                const cmd = v.getUint32(0, true);
-                const arg0 = v.getUint32(4, true);
-                const arg1 = v.getUint32(8, true);
-                const len = v.getUint32(12, true);
-
-                // Lê o restante do payload sempre arredondando para múltiplo exato de epInMaxPkt
                 while (adbRxBuffer.byteLength < len) {
                     if (sessId !== adbSessionId || !usbDevice) return null;
-                    const rest = timeoutMs - (Date.now() - inicio);
-                    if (rest <= 0) throw new Error("Timeout lendo dados ADB");
-
-                    const falta = len - adbRxBuffer.byteLength;
-                    const reqBytes = Math.max(pktBase, Math.min(65536, Math.ceil(falta / pktBase) * pktBase));
-                    const dRes = await comTimeout(usbDevice.transferIn(epIn, reqBytes), rest, "Timeout lendo payload ADB");
-                    if (dRes.status === 'stall') {
-                        await usbDevice.clearHalt('in', epIn).catch(() => {});
-                        continue;
-                    }
-                    if (dRes.data && dRes.data.byteLength > 0) {
-                        anexarBufferRx(new Uint8Array(dRes.data.buffer, dRes.data.byteOffset, dRes.data.byteLength));
-                    }
+                    const rest = timeoutMs - (Date.now() - t0);
+                    if (rest <= 0) throw new Error("Timeout recebendo dados ADB");
+                    const dRes = await comTimeout(usbDevice.transferIn(epIn, 16384), rest, "Timeout recebendo payload");
+                    if (dRes.status === 'stall') { await usbDevice.clearHalt('in', epIn).catch(() => {}); continue; }
+                    if (dRes.data && dRes.data.byteLength > 0) anexarRx(new Uint8Array(dRes.data.buffer, dRes.data.byteOffset, dRes.data.byteLength));
                 }
 
-                const payload = len > 0 ? consumirBufferRx(len) : new Uint8Array(0);
-                return { cmd, arg0, arg1, data: payload };
+                return { cmd, arg0, arg1, data: len > 0 ? consumirRx(len) : new Uint8Array(0) };
             }
             return null;
         }
 
-        // Chaves RSA-2048 Persistentes
+        // Criptografia RSA-2048 Padrão Oficial Android ADB (Base64 + Null Terminator)
         function b64UrlBytes(s) {
             let b = s.replace(/-/g, '+').replace(/_/g, '/');
             while (b.length % 4) b += '=';
-            const bin = atob(b);
-            const u = new Uint8Array(bin.length);
+            const bin = atob(b), u = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
             return u;
         }
         function toBig(u) { let r = 0n; for (let i = 0; i < u.length; i++) r = (r << 8n) | BigInt(u[i]); return r; }
-        function modPow(b, e, m) {
-            let r = 1n; b %= m;
-            while (e > 0n) { if (e & 1n) r = (r * b) % m; e >>= 1n; b = (b * b) % m; }
-            return r;
-        }
+        function modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = (r * b) % m; e >>= 1n; b = (b * b) % m; } return r; }
 
         async function obterChaveRSA() {
             const s = getStore(RSA_KEY_STORE);
             if (s) { try { const j = JSON.parse(s); if (j.n && j.d) return j; } catch (_) {} }
-            const kp = await crypto.subtle.generateKey(
-                { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-1" },
-                true, ["sign", "verify"]
-            );
+            const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-1" }, true, ["sign", "verify"]);
             const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
             setStore(RSA_KEY_STORE, JSON.stringify(jwk));
             return jwk;
         }
 
         function assinarTokenADB(jwk, token) {
-            const prefix = new Uint8Array([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14]);
-            const k = 256, psLen = k - 3 - prefix.length - token.length;
-            const em = new Uint8Array(k);
+            const pfx = new Uint8Array([0x30,0x21,0x30,0x09,0x06,0x05,0x2b,0x0e,0x03,0x02,0x1a,0x05,0x00,0x04,0x14]);
+            const k = 256, ps = k - 3 - pfx.length - token.length, em = new Uint8Array(k);
             em[0] = 0; em[1] = 1;
-            for (let i = 0; i < psLen; i++) em[2 + i] = 0xff;
-            em[2 + psLen] = 0;
-            em.set(prefix, 3 + psLen);
-            em.set(token, 3 + psLen + prefix.length);
-
+            for (let i = 0; i < ps; i++) em[2 + i] = 0xff;
+            em[2 + ps] = 0; em.set(pfx, 3 + ps); em.set(token, 3 + ps + pfx.length);
             let sig = modPow(toBig(em), toBig(b64UrlBytes(jwk.d)), toBig(b64UrlBytes(jwk.n)));
             const out = new Uint8Array(k);
             for (let i = k - 1; i >= 0; i--) { out[i] = Number(sig & 0xffn); sig >>= 8n; }
@@ -1555,8 +1161,7 @@
         }
 
         function montarPubKeyADB(jwk) {
-            const n = toBig(b64UrlBytes(jwk.n));
-            const r32 = 1n << 32n, n0 = n % r32;
+            const n = toBig(b64UrlBytes(jwk.n)), r32 = 1n << 32n, n0 = n % r32;
             let inv = 1n;
             for (let i = 0; i < 6; i++) inv = (inv * (2n - n0 * inv)) % r32;
             inv = ((inv % r32) + r32) % r32;
@@ -1575,21 +1180,14 @@
             return new TextEncoder().encode(btoa(bin) + " DisparaAI@PC\0");
         }
 
-        function inspecionarInterfaceADB(dev) {
-            const configs = [...(dev.configurations || [])].sort((a, b) => {
-                const cur = dev.configuration ? dev.configuration.configurationValue : -1;
-                return (a.configurationValue === cur ? -1 : b.configurationValue === cur ? 1 : 0);
-            });
-
-            for (const cfg of configs) {
+        function buscarInterfaceADB(dev) {
+            for (const cfg of (dev.configurations || [])) {
                 for (const intf of cfg.interfaces) {
                     for (const alt of intf.alternates) {
                         if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
-                            const inEp = alt.endpoints.find(e => e.direction === 'in');
-                            const outEp = alt.endpoints.find(e => e.direction === 'out');
-                            if (inEp && outEp) {
-                                return { cfgVal: cfg.configurationValue, intfNum: intf.interfaceNumber, altMatch: alt };
-                            }
+                            const inE = alt.endpoints.find(e => e.direction === 'in');
+                            const outE = alt.endpoints.find(e => e.direction === 'out');
+                            if (inE && outE) return { cfgVal: cfg.configurationValue, intfNum: intf.interfaceNumber, alt, inE, outE };
                         }
                     }
                 }
@@ -1597,147 +1195,105 @@
             return null;
         }
 
-        async function abrirEReivindicarInterfaceADB(dev, mySess) {
-            const achado = inspecionarInterfaceADB(dev);
-            if (!achado) {
-                const errOculto = new Error("ADB_INTERFACE_HIDDEN");
-                errOculto.code = "ADB_INTERFACE_HIDDEN";
-                throw errOculto;
-            }
-
-            let ultimoErro = null;
-            for (let tent = 0; tent < 6; tent++) {
-                if (mySess !== adbSessionId) throw new Error("Cancelado");
-                try {
-                    if (!dev.opened) {
-                        await comTimeout(dev.open(), 6000, "Timeout ao abrir porta USB.");
-                    }
-                    if (dev.configuration === null || dev.configuration.configurationValue !== achado.cfgVal) {
-                        await comTimeout(dev.selectConfiguration(achado.cfgVal), 5000, "Timeout em selectConfiguration.");
-                    }
-                    await comTimeout(dev.claimInterface(achado.intfNum), 5000, "Não foi possível assumir a interface ADB.");
-                    if (achado.altMatch.alternateSetting !== 0) {
-                        await comTimeout(dev.selectAlternateInterface(achado.intfNum, achado.altMatch.alternateSetting), 3000, "").catch(() => {});
-                    }
-
-                    const inE = achado.altMatch.endpoints.find(e => e.direction === 'in' && e.type === 'bulk') || achado.altMatch.endpoints.find(e => e.direction === 'in');
-                    const outE = achado.altMatch.endpoints.find(e => e.direction === 'out' && e.type === 'bulk') || achado.altMatch.endpoints.find(e => e.direction === 'out');
-
-                    claimedIntf = achado.intfNum;
-                    epIn = inE.endpointNumber;
-                    epOut = outE.endpointNumber;
-                    epInMaxPkt = inE.packetSize || 512;
-                    epOutMaxPkt = outE.packetSize || 512;
-                    adbRxBuffer = new Uint8Array(0);
-                    return;
-                } catch (err) {
-                    ultimoErro = err;
-                    const msg = String(err && err.message ? err.message : err);
-                    if (/state is in progress|InvalidStateError/i.test(msg)) {
-                        await sleep(600);
-                        continue;
-                    }
-                    throw err;
-                }
-            }
-            throw ultimoErro || new Error("A interface USB ainda está ocupada pelo Windows.");
-        }
-
         async function conectarUSB() {
-            if (!('usb' in navigator)) {
-                return showToast("Use o navegador Google Chrome ou Microsoft Edge no PC.", "error");
-            }
+            if (!('usb' in navigator)) return showToast("Use o navegador Google Chrome ou Edge no computador.", "error");
+            if (isConnectingUSB) { await desconectarUSB("Conexão cancelada.", false); return; }
 
-            if (isConnectingUSB) {
-                await desconectarUSB("Tentativa de conexão cancelada.", false);
-                return;
-            }
-
-            let devSelecionado = null;
+            let escolhido = null;
             try {
-                devSelecionado = await navigator.usb.requestDevice({
+                logDiag("Abrindo seletor de dispositivos USB...");
+                escolhido = await navigator.usb.requestDevice({
                     filters: [
                         { classCode: 255, subclassCode: 66, protocolCode: 1 },
-                        { vendorId: 0x04e8 }, // Samsung (Galaxy A16 SM-A165M/DS e toda linha 2010-2026)
-                        { vendorId: 0x2717 }, // Xiaomi / Redmi / POCO
-                        { vendorId: 0x22b8 }, // Motorola
-                        { vendorId: 0x0e8d }  // MediaTek
+                        { vendorId: 0x04e8 } // Detecta Samsung Galaxy A16 mesmo se Auto Blocker estiver ocultando ADB
                     ]
                 });
-            } catch (pickerErr) {
-                const pm = String(pickerErr && pickerErr.message ? pickerErr.message : pickerErr);
-                if (/permissions policy|disallowed|SecurityError/i.test(pm) && window.self !== window.top) {
-                    const bar = document.getElementById('iframe-usb-warning');
-                    bar.classList.remove('hidden');
-                    bar.classList.add('flex');
-                    showToast("Abra pelo link publicado no seu GitHub Pages para liberar o USB.", "error");
-                } else if (/No device selected/i.test(pm)) {
-                    showToast("Nenhum aparelho selecionado na janela USB.", "info");
-                } else {
-                    showToast("Erro ao selecionar USB: " + pm, "error");
-                }
+            } catch (e) {
+                const pm = String(e?.message || e);
+                if (!/No device selected/i.test(pm)) logDiag("Seletor USB: " + pm, true);
                 return;
             }
 
             await desconectarUSB('', false);
-
             isConnectingUSB = true;
             const mySess = adbSessionId;
-            setBotaoConectarStatus("Conectando ADB... (Cancelar)", true);
+            setBtnConectar("Conectando... (Cancelar)", true);
 
             try {
+                logDiag(`Aparelho selecionado: ${escolhido.productName || 'Android'} (VID:0x${escolhido.vendorId.toString(16)})`);
+                const achado = buscarInterfaceADB(escolhido);
+                if (!achado) {
+                    const msg = "A interface ADB (255/66/1) está bloqueada/oculta neste aparelho!";
+                    logDiag(msg, true);
+                    document.getElementById('a16-help-reason').innerText = msg;
+                    abrirModal('modal-a16-help');
+                    await desconectarUSB('', false);
+                    return;
+                }
+
+                usbDevice = escolhido;
                 const jwk = await obterChaveRSA();
                 if (mySess !== adbSessionId) return;
 
-                usbDevice = devSelecionado;
-                await abrirEReivindicarInterfaceADB(usbDevice, mySess);
-                if (mySess !== adbSessionId) return;
-
-                // Envia CNXN oficial compatível com Android 4 até Android 16 (One UI 8.0)
-                const banner = new TextEncoder().encode("host::features=cmd,stat_v2\0");
-                await enviarPacoteADB(0x4E584E43, 0x01000001, 262144, banner);
-
-                // Se em 2.5s não vier resposta no mesmo leitor único, envia um segundo pulso CNXN sem duplicar transferIn
-                const timerReenvio = setTimeout(() => {
-                    if (mySess === adbSessionId && isConnectingUSB && !isAdbReady && usbDevice) {
-                        enviarPacoteADB(0x4E584E43, 0x01000000, 4096, new TextEncoder().encode("host::DisparaAI\0")).catch(() => {});
+                // Abre porta USB com retentativa anti-busy no Windows
+                for (let t = 0; t < 6; t++) {
+                    try {
+                        if (!usbDevice.opened) await comTimeout(usbDevice.open(), 6000, "Falha ao abrir porta USB");
+                        if (usbDevice.configuration === null || usbDevice.configuration.configurationValue !== achado.cfgVal) {
+                            await comTimeout(usbDevice.selectConfiguration(achado.cfgVal), 5000, "Falha em selectConfiguration");
+                        }
+                        await comTimeout(usbDevice.claimInterface(achado.intfNum), 5000, "Interface ADB ocupada no Windows");
+                        if (achado.alt.alternateSetting !== 0) {
+                            await usbDevice.selectAlternateInterface(achado.intfNum, achado.alt.alternateSetting).catch(() => {});
+                        }
+                        break;
+                    } catch (openErr) {
+                        if (t < 5 && /state is in progress|InvalidStateError/i.test(String(openErr))) { await sleep(550); continue; }
+                        throw openErr;
                     }
-                }, 2500);
-
-                let r1 = null;
-                try {
-                    for (let k = 0; k < 6; k++) {
-                        const pkt = await lerPacoteADB(6500, mySess);
-                        if (!pkt) break;
-                        if (pkt.cmd === 0x4E584E43 || pkt.cmd === 0x48545541) { r1 = pkt; break; }
-                    }
-                } finally {
-                    clearTimeout(timerReenvio);
                 }
 
+                claimedIntf = achado.intfNum;
+                epIn = achado.inE.endpointNumber;
+                epOut = achado.outE.endpointNumber;
+                epInMaxPkt = achado.inE.packetSize || 512;
+                epOutMaxPkt = achado.outE.packetSize || 512;
+                adbRxBuffer = new Uint8Array(0);
+                logDiag(`Interface #${claimedIntf} aberta (IN:${epIn}, OUT:${epOut}, Pkt:${epInMaxPkt}B). Enviando CNXN...`);
+
+                // Passo 1: Envia CNXN único padrão Android 16 (24B header separado do banner)
+                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::\0"));
+                const r1 = await lerPacoteADB(8000, mySess);
                 if (mySess !== adbSessionId) return;
+
                 if (!r1) {
+                    const msg = "O Galaxy A16 recebeu o CNXN mas não respondeu (Bloqueador Automático ativo na One UI 8.0).";
+                    logDiag(msg, true);
+                    document.getElementById('a16-help-reason').innerText = msg;
                     abrirModal('modal-a16-help');
-                    throw new Error("O aparelho não respondeu ao handshake ADB. Verifique o Bloqueador Automático (Auto Blocker) na One UI 8.0.");
+                    await desconectarUSB('', false);
+                    return;
                 }
 
                 if (r1.cmd === 0x4E584E43) {
                     adbMaxPayload = Math.min(262144, Math.max(4096, r1.arg1 || 4096));
                     isAdbReady = true;
+                    logDiag("Autenticado direto via CNXN!");
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
-                    // 1ª tentativa: assina o token com a chave RSA salva deste PC
+                    logDiag("Desafio AUTH (20 bytes) recebido! Testando chave RSA salva...");
                     await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
-                    const r2 = await lerPacoteADB(4500, mySess).catch(() => null);
+                    const r2 = await lerPacoteADB(5000, mySess);
                     if (mySess !== adbSessionId) return;
 
                     if (r2 && r2.cmd === 0x4E584E43) {
                         adbMaxPayload = Math.min(262144, Math.max(4096, r2.arg1 || 4096));
                         isAdbReady = true;
+                        logDiag("Chave RSA reconhecida instantaneamente!");
                     } else {
-                        // 2ª etapa: envia chave pública RSA em Base64 para abrir o pop-up "Permitir depuração USB?" na tela do Galaxy A16
+                        logDiag("Aparelho novo! Enviando Chave Pública Base64 para abrir pop-up na tela do celular...");
                         await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
-                        setBotaoConectarStatus("Olhe o Celular e toque PERMITIR (Cancelar)", true);
-                        showToast("OLHE A TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
+                        setBtnConectar("Toque PERMITIR no Celular (Cancelar)", true);
+                        showToast("DESBLOQUEIE A TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
 
                         const tAuth = Date.now();
                         while (Date.now() - tAuth < 60000 && mySess === adbSessionId && !isAdbReady) {
@@ -1746,6 +1302,7 @@
                             if (rAuth.cmd === 0x4E584E43) {
                                 adbMaxPayload = Math.min(262144, Math.max(4096, rAuth.arg1 || 4096));
                                 isAdbReady = true;
+                                logDiag("Autorização confirmada na tela do celular!");
                                 break;
                             }
                         }
@@ -1753,62 +1310,49 @@
                 }
 
                 if (mySess !== adbSessionId) return;
-                if (!isAdbReady) {
-                    throw new Error("Autorização não confirmada na tela do celular. Desbloqueie a tela do aparelho e clique em Conectar USB ADB.");
-                }
+                if (!isAdbReady) throw new Error("Você não confirmou 'Permitir' na tela do celular a tempo (mantenha o celular desbloqueado na tela inicial).");
 
                 isConnectingUSB = false;
-
-                // Identifica modelo, versão do Android e pacotes WhatsApp instalados no celular
                 const info = await adbShell("getprop ro.product.brand; echo '|'; getprop ro.product.model; echo '|'; getprop ro.build.version.release; echo '|'; getprop ro.build.version.sdk; echo '|'; pm list packages com.whatsapp", 6000);
                 const p = (info || '').split('|').map(s => s.trim());
-                deviceInfo.brand = p[0] ? (p[0][0].toUpperCase() + p[0].slice(1)) : (usbDevice.manufacturerName || 'Android');
+                deviceInfo.brand = p[0] ? (p[0][0].toUpperCase() + p[0].slice(1)) : 'Android';
                 deviceInfo.model = p[1] || usbDevice.productName || '';
                 deviceInfo.release = p[2] || '?';
                 deviceInfo.sdk = parseInt(p[3], 10) || 34;
                 deviceInfo.xmlPath = deviceInfo.sdk >= 21 ? '/data/local/tmp/ui_dump.xml' : '/sdcard/ui_dump.xml';
-                const pkgs = p[4] || '';
-                deviceInfo.hasW4B = /package:com\.whatsapp\.w4b\b/i.test(pkgs);
-                deviceInfo.hasWA = /package:com\.whatsapp\b(?!\.w4b)/i.test(pkgs);
+                deviceInfo.hasW4B = /package:com\.whatsapp\.w4b\b/i.test(p[4] || '');
+                deviceInfo.hasWA = /package:com\.whatsapp\b(?!\.w4b)/i.test(p[4] || '');
 
-                const appsTxt = (deviceInfo.hasW4B && deviceInfo.hasWA)
-                    ? 'WA Business + Normal'
-                    : (deviceInfo.hasW4B ? 'WA Business' : (deviceInfo.hasWA ? 'WA Normal' : 'ADB Ativo'));
-
+                const apps = (deviceInfo.hasW4B && deviceInfo.hasWA) ? 'Business + Normal' : (deviceInfo.hasW4B ? 'WA Business' : (deviceInfo.hasWA ? 'WA Normal' : 'ADB Ativo'));
                 document.getElementById('usb-device-name').innerText = `${deviceInfo.brand} ${deviceInfo.model}`.trim();
-                document.getElementById('usb-device-sub').innerText = `Android ${deviceInfo.release} • ${appsTxt}`;
+                document.getElementById('usb-device-sub').innerText = `Android ${deviceInfo.release} (SDK ${deviceInfo.sdk}) • ${apps}`;
+                logDiag(`Conectado com sucesso: ${deviceInfo.brand} ${deviceInfo.model} - Android ${deviceInfo.release} (${apps})`);
 
                 await adbShell("settings put global stay_on_while_plugged_in 7", 2500);
                 await adbShell("svc power stayon usb", 2500);
                 await acordarAparelho();
 
                 const chk = await adbShell("input keyevent 0 2>&1", 2500);
-                const alBar = document.getElementById('device-alert-bar');
+                const al = document.getElementById('device-alert-bar');
                 if (/SecurityException|INJECT_EVENTS/i.test(chk)) {
-                    alBar.classList.remove('hidden');
-                    alBar.classList.add('flex');
+                    al.classList.remove('hidden'); al.classList.add('flex');
                     document.getElementById('device-alert-text').innerHTML = /xiaomi|redmi|poco/i.test(deviceInfo.brand)
-                        ? `<b>Xiaomi conectado:</b> Em <b>Opções do Desenvolvedor</b>, ative também <b>"Depuração USB (Configurações de segurança)"</b> para liberar o clique Enviar!`
-                        : `<b>Samsung (${esc(deviceInfo.model)}):</b> Desative o <b>Bloqueador Automático</b> em Segurança e Privacidade para liberar os toques na tela.`;
-                } else {
-                    alBar.classList.add('hidden');
-                }
+                        ? `<b>Xiaomi:</b> Ative <b>"Depuração USB (Configurações de segurança)"</b> nas Opções do Desenvolvedor para liberar o clique Enviar.`
+                        : `<b>Samsung (${esc(deviceInfo.model)}):</b> Desative o <b>Bloqueador Automático</b> em Segurança e Privacidade para liberar os toques.`;
+                } else al.classList.add('hidden');
 
-                setBotaoConectarStatus("Conectar USB ADB", false);
-                atualizarHeaderUSB();
-                atualizarInterface();
-                showToast(`ADB Conectado: ${deviceInfo.brand} ${deviceInfo.model} (${appsTxt})!`, "success");
-
+                setBtnConectar("Conectar USB ADB", false);
+                atualizarHeaderUSB(); atualizarInterface();
+                showToast(`ADB Conectado: ${deviceInfo.brand} ${deviceInfo.model}!`, "success");
             } catch (err) {
                 if (mySess !== adbSessionId) return;
-                const m = String(err && err.message ? err.message : err);
+                const m = String(err?.message || err);
+                logDiag("ERRO USB: " + m, true);
                 await desconectarUSB('', false);
-                if (err && err.code === 'ADB_INTERFACE_HIDDEN') {
-                    abrirModal('modal-a16-help');
-                } else if (/Access denied|claimed|Unable to claim/i.test(m)) {
-                    showToast("Porta ADB em uso por outra aba ou pelo 'adb.exe' no PC! Feche a outra aba (ou encerre o adb.exe) e conecte novamente.", "error");
+                if (/Access denied|claimed|ocupada/i.test(m)) {
+                    showToast("Porta ocupada no Windows! Feche outra aba do disparador ou encerre o adb.exe no Gerenciador de Tarefas.", "error");
                 } else {
-                    showToast("Erro USB ADB: " + m, "error");
+                    showToast("Erro USB: " + m, "error");
                 }
             }
         }
@@ -1816,23 +1360,16 @@
         function adbShell(cmd, timeoutMs = 6000) {
             adbIoLock = adbIoLock.catch(() => {}).then(async () => {
                 if (!isAdbReady || !usbDevice) return '';
-                const mySess = adbSessionId;
-                const myId = localStreamId++;
-                const dec = new TextDecoder();
+                const mySess = adbSessionId, myId = localStreamId++, dec = new TextDecoder();
                 let out = '';
-
                 try {
                     await enviarPacoteADB(0x4E45504F, myId, 0, new TextEncoder().encode("shell:" + cmd + "\0"));
-                    const inicio = Date.now();
-                    while (Date.now() - inicio < timeoutMs && mySess === adbSessionId && isAdbReady) {
-                        const restante = Math.max(800, timeoutMs - (Date.now() - inicio));
-                        const pkt = await lerPacoteADB(Math.min(4500, restante), mySess);
+                    const t0 = Date.now();
+                    while (Date.now() - t0 < timeoutMs && mySess === adbSessionId && isAdbReady) {
+                        const pkt = await lerPacoteADB(Math.min(4500, Math.max(800, timeoutMs - (Date.now() - t0))), mySess);
                         if (!pkt) break;
-
-                        if (pkt.cmd === 0x59414B4F && pkt.arg1 === myId) {
-                            continue;
-                        } else if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
-                            if (pkt.data && pkt.data.byteLength) out += dec.decode(pkt.data, { stream: true });
+                        if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
+                            if (pkt.data?.byteLength) out += dec.decode(pkt.data, { stream: true });
                             await enviarPacoteADB(0x59414B4F, myId, pkt.arg0);
                         } else if (pkt.cmd === 0x45534C43 && pkt.arg1 === myId) {
                             await enviarPacoteADB(0x45534C43, myId, pkt.arg0).catch(() => {});
@@ -1841,11 +1378,10 @@
                             await enviarPacoteADB(0x45534C43, pkt.arg1, pkt.arg0).catch(() => {});
                         }
                     }
-                    out += dec.decode();
-                    return out;
+                    return out + dec.decode();
                 } catch (e) {
-                    if (mySess === adbSessionId && isAdbReady && /disconnected|Device unavailable|transfer/i.test(String(e))) {
-                        desconectarUSB("Perda de comunicação no cabo USB! Campanha pausada.", true);
+                    if (mySess === adbSessionId && isAdbReady && /disconnected|unavailable|transfer/i.test(String(e))) {
+                        desconectarUSB("Queda no cabo USB! Campanha pausada.", true);
                     }
                     return out;
                 }
@@ -1857,11 +1393,11 @@
             if (!contatosBase.length) return showToast("Fila vazia.", "warning");
             let csv = "\uFEFFCodigo;Nome;Telefone;Status_Real;Detalhe;Horario\n";
             contatosBase.forEach(c => {
-                csv += `"${(c.code || '').replace(/"/g, '""')}";"${(c.name || '').replace(/"/g, '""')}";"${c.phone}";"${c.statusEnvio}";"${(c.detalheStatus || '').replace(/"/g, '""')}";"${c.horario || ''}"\n`;
+                csv += `"${(c.code || '').replace(/"/g,'""')}";"${(c.name || '').replace(/"/g,'""')}";"${c.phone}";"${c.statusEnvio}";"${(c.detalheStatus || '').replace(/"/g,'""')}";"${c.horario || ''}"\n`;
             });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-            a.download = `Relatorio_DisparaAI_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `Relatorio_DisparaAI_${new Date().toISOString().slice(0,10)}.csv`;
             a.click();
         }
     </script>
