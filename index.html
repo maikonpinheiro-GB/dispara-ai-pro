@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dispara AI Mobile Pro - ADB Direct</title>
+    <title>Dispara AI Pro</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -37,32 +37,25 @@
     <!-- TOPO -->
     <header class="bg-brand-dark text-white px-4 lg:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 z-50 sticky top-0 shadow-md">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-brand-blue flex items-center justify-center font-bold">
+            <div onclick="document.getElementById('usb-diag-panel').classList.toggle('hidden')" class="w-10 h-10 rounded-lg bg-brand-blue flex items-center justify-center font-bold cursor-pointer select-none">
                 <i class="fa-brands fa-whatsapp text-white text-xl"></i>
             </div>
             <div>
                 <h1 class="font-bold text-lg lg:text-xl leading-none flex items-center gap-2">
-                    Dispara AI <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-[11px] font-semibold">ADB v8 • Android 4–16</span>
+                    Dispara AI <span class="bg-blue-500/30 text-blue-100 px-2 py-0.5 rounded text-xs font-semibold">Pro</span>
                 </h1>
-                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan • Samsung (A16 One UI 8.0) & Xiaomi</p>
+                <p class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mt-1">Idealizado por Maikon Nattan</p>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <button onclick="document.getElementById('usb-diag-panel').classList.toggle('hidden')" class="bg-white/10 hover:bg-white/20 text-gray-200 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5" title="Ver log passo a passo da porta USB">
-                <i class="fa-solid fa-terminal text-blue-300"></i> Diagnóstico USB
-            </button>
-
-            <div id="usb-status" class="hidden items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+            <div id="usb-status" class="hidden items-center gap-3 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
                 <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
                 <div class="flex flex-col mr-1">
                     <span id="usb-device-name" class="text-xs font-bold leading-tight text-white">Conectado</span>
                     <span id="usb-device-sub" class="text-[9px] uppercase tracking-wider text-emerald-300">ADB Ativo</span>
                 </div>
-                <button onclick="testarControleADB()" class="bg-blue-500/30 hover:bg-brand-blue text-blue-100 hover:text-white px-2.5 py-1 rounded text-[10px] font-bold">
-                    <i class="fa-solid fa-bolt mr-1"></i>Testar
-                </button>
-                <button onclick="desconectarUSB('Conexão USB liberada.', false)" class="bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded text-[10px] font-bold">
+                <button onclick="desconectarUSB('Conexão USB liberada.', false)" class="bg-red-500/25 hover:bg-red-500 text-red-200 hover:text-white px-2.5 py-1 rounded text-[10px] font-bold transition-colors">
                     <i class="fa-solid fa-plug-circle-xmark mr-1"></i>Sair
                 </button>
             </div>
@@ -81,18 +74,19 @@
         </button>
     </div>
 
-    <!-- PAINEL DE DIAGNÓSTICO EM TEMPO REAL (GALAXY A16 / USB) -->
+    <!-- PAINEL DE DIAGNÓSTICO OCULTO (ACIONADO AO CLICAR NO ÍCONE DO TOPO) -->
     <div id="usb-diag-panel" class="hidden bg-slate-900 text-slate-200 border-b border-slate-700 px-6 py-3 text-xs">
         <div class="max-w-[1640px] mx-auto flex flex-col gap-2">
             <div class="flex flex-wrap justify-between items-center gap-2">
-                <span class="font-bold text-blue-300 uppercase tracking-wider text-[11px]"><i class="fa-solid fa-microchip mr-1"></i>Monitor WebUSB / Android 16 (Galaxy A16 SM-A165M/DS)</span>
-                <div class="flex gap-2">
-                    <button onclick="resetarChaveRSA()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px] font-semibold text-amber-300">Gerar Nova Chave RSA (Forçar Pop-up no Celular)</button>
-                    <button onclick="document.getElementById('usb-diag-log').innerHTML=''" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px]">Limpar Log</button>
+                <span class="font-bold text-blue-300 uppercase tracking-wider text-[11px]"><i class="fa-solid fa-terminal mr-1"></i>Diagnóstico USB</span>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="testarControleADB()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px] font-semibold text-blue-300">Testar Controle</button>
+                    <button onclick="resetarChaveRSA()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px] font-semibold text-amber-300">Resetar Chave RSA</button>
+                    <button onclick="document.getElementById('usb-diag-log').innerHTML=''" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-[10px]">Limpar</button>
                 </div>
             </div>
             <div id="usb-diag-log" class="font-mono text-[11px] bg-black/50 rounded p-2.5 max-h-32 overflow-y-auto text-emerald-300 space-y-0.5">
-                <div>[Pronto] Aguardando clique em Conectar USB ADB...</div>
+                <div>[Pronto] Aguardando conexão...</div>
             </div>
         </div>
     </div>
@@ -406,7 +400,6 @@
             d.textContent = `[${hora()}] ${msg}`;
             box.appendChild(d);
             box.scrollTop = box.scrollHeight;
-            if (erro) document.getElementById('usb-diag-panel').classList.remove('hidden');
         }
 
         window.onload = function () {
@@ -1324,8 +1317,8 @@
                 deviceInfo.hasWA = /package:com\.whatsapp\b(?!\.w4b)/i.test(p[4] || '');
 
                 const apps = (deviceInfo.hasW4B && deviceInfo.hasWA) ? 'Business + Normal' : (deviceInfo.hasW4B ? 'WA Business' : (deviceInfo.hasWA ? 'WA Normal' : 'ADB Ativo'));
-                document.getElementById('usb-device-name').innerText = `${deviceInfo.brand} ${deviceInfo.model}`.trim();
-                document.getElementById('usb-device-sub').innerText = `Android ${deviceInfo.release} (SDK ${deviceInfo.sdk}) • ${apps}`;
+                document.getElementById('usb-device-name').innerText = 'Conectado';
+                document.getElementById('usb-device-sub').innerText = 'ADB Ativo';
                 logDiag(`Conectado com sucesso: ${deviceInfo.brand} ${deviceInfo.model} - Android ${deviceInfo.release} (${apps})`);
 
                 await adbShell("settings put global stay_on_while_plugged_in 7", 2500);
