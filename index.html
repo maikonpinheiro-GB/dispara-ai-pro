@@ -165,8 +165,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                     <div>
                         <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">WhatsApp no Celular</label>
-                        <select id="cfg-app" onchange="salvarEstado()" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
-                            <option value="auto">Automático (Business ou Normal)</option>
+                        <select id="cfg-app" onchange="atualizarInterface(); salvarEstado();" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
+                            <option value="">Selecione (Business ou Normal)</option>
                             <option value="com.whatsapp.w4b">WhatsApp Business</option>
                             <option value="com.whatsapp">WhatsApp Normal</option>
                         </select>
@@ -181,6 +181,15 @@
                     </div>
                 </div>
 
+                <div class="mb-4">
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Modo de Disparo / Histórico</label>
+                    <select id="cfg-modo" onchange="atualizarInterface(); salvarEstado();" class="w-full bg-white input-clean text-brand-dark text-xs rounded-lg p-2.5 font-medium">
+                        <option value="todos">Disparar para Todos (Separar Enviados e Restritos)</option>
+                        <option value="ja_conversou">Disparar Só p/ Quem Já Conversou (Modo Restrito)</option>
+                        <option value="medir">Apenas Medir Base (Descobrir Quem Já Conversou s/ Enviar)</option>
+                    </select>
+                </div>
+
                 <div id="painel-coord" class="hidden bg-gray-50 p-3 rounded-lg border border-gray-200 mb-4">
                     <div class="flex justify-between items-center mb-2">
                         <span class="text-[10px] font-bold text-gray-600 uppercase">Coordenadas X / Y</span>
@@ -193,18 +202,14 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 gap-3">
                     <div class="bg-gray-50 p-2.5 rounded-lg border text-center">
                         <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Mín (s)</label>
-                        <input type="number" id="cfg-delay-min" min="3" onchange="atualizarInterface(); salvarEstado();" value="8" class="w-14 bg-white rounded border text-base font-bold text-center">
+                        <input type="number" id="cfg-delay-min" min="1" oninput="atualizarInterface(); salvarEstado();" onchange="atualizarInterface(); salvarEstado();" value="8" class="w-16 bg-white rounded border text-base font-bold text-center">
                     </div>
                     <div class="bg-gray-50 p-2.5 rounded-lg border text-center">
                         <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Máx (s)</label>
-                        <input type="number" id="cfg-delay-max" min="5" onchange="atualizarInterface(); salvarEstado();" value="21" class="w-14 bg-white rounded border text-base font-bold text-center">
-                    </div>
-                    <div class="bg-gray-50 p-2.5 rounded-lg border text-center">
-                        <label class="block text-[9px] font-bold text-gray-500 uppercase mb-1">Pausa Lote</label>
-                        <input type="number" id="cfg-batch-size" min="0" onchange="salvarEstado()" value="25" class="w-14 bg-white rounded border text-base font-bold text-center">
+                        <input type="number" id="cfg-delay-max" min="2" oninput="atualizarInterface(); salvarEstado();" onchange="atualizarInterface(); salvarEstado();" value="21" class="w-16 bg-white rounded border text-base font-bold text-center">
                     </div>
                 </div>
             </div>
@@ -258,12 +263,13 @@
             </div>
 
             <!-- MÉTRICAS -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div class="panel-clean p-3.5"><p class="text-[10px] text-gray-500 uppercase font-bold">Pendentes</p><p id="stat-pendentes" class="text-2xl font-extrabold text-brand-dark mt-1">0</p></div>
                 <div class="panel-clean p-3.5 border-l-4 border-l-emerald-500"><p class="text-[10px] text-gray-500 uppercase font-bold">Enviados</p><p id="stat-confirmados" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
-                <div class="panel-clean p-3.5 border-l-4 border-l-amber-500"><p class="text-[10px] text-gray-500 uppercase font-bold">Sem Whats</p><p id="stat-sem-whats" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
-                <div class="panel-clean p-3.5 border-l-4 border-l-red-500 cursor-pointer hover:bg-red-50/60" onclick="recolocarFalhas()"><p class="text-[10px] text-gray-500 uppercase font-bold">Falhas ↻</p><p id="stat-falhas" class="text-2xl font-extrabold text-red-600 mt-1">0</p></div>
-                <div class="col-span-2 sm:col-span-1 panel-clean p-3.5"><p class="text-[10px] text-gray-500 uppercase font-bold">Tempo Est.</p><p id="stat-eta" class="text-lg font-extrabold text-brand-dark mt-1">00h 00m</p></div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-purple-500 cursor-pointer hover:bg-purple-50/60" onclick="recolocarRestritos()"><p class="text-[10px] text-gray-500 uppercase font-bold">Restritos</p><p id="stat-restritos" class="text-2xl font-extrabold text-purple-700 mt-1">0</p></div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-amber-500"><p class="text-[10px] text-gray-500 uppercase font-bold">Sem WhatsApp</p><p id="stat-sem-whats" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+                <div class="panel-clean p-3.5 border-l-4 border-l-red-500 cursor-pointer hover:bg-red-50/60" onclick="recolocarFalhas()"><p class="text-[10px] text-gray-500 uppercase font-bold">Falhas</p><p id="stat-falhas" class="text-2xl font-extrabold text-red-600 mt-1">0</p></div>
+                <div class="panel-clean p-3.5"><p class="text-[10px] text-gray-500 uppercase font-bold">Tempo Est.</p><p id="stat-eta" class="text-lg font-extrabold text-brand-dark mt-1">00h 00m</p></div>
             </div>
 
             <!-- AUDITORIA -->
@@ -273,20 +279,29 @@
                         <button onclick="setFiltro('todos')" id="tab-flt-todos" class="px-2.5 py-1 rounded text-[11px] font-bold bg-brand-blue text-white">Todos</button>
                         <button onclick="setFiltro('pendente')" id="tab-flt-pendente" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Pendentes</button>
                         <button onclick="setFiltro('confirmado')" id="tab-flt-confirmado" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Enviados</button>
+                        <button onclick="setFiltro('restrito')" id="tab-flt-restrito" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Restritos</button>
                         <button onclick="setFiltro('sem_whats')" id="tab-flt-sem_whats" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Sem WhatsApp</button>
                         <button onclick="setFiltro('falha')" id="tab-flt-falha" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Falhas</button>
+                        <button onclick="setFiltro('ja_conversou')" id="tab-flt-ja_conversou" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Já Conversou</button>
+                        <button onclick="setFiltro('novo_contato')" id="tab-flt-novo_contato" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border">Novos</button>
                     </div>
-                    <button onclick="exportarCSV()" class="btn-clean bg-brand-dark text-white px-3.5 py-1.5 rounded-lg text-xs">
-                        <i class="fa-solid fa-download mr-1"></i>Relatório CSV
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-enfileirar-hist" onclick="enfileirarJaConversou()" class="hidden btn-clean bg-blue-50 text-brand-blue border border-blue-200 px-3 py-1.5 rounded-lg text-xs">
+                            Enfileirar Já Conversou
+                        </button>
+                        <button onclick="exportarCSV()" class="btn-clean bg-brand-dark text-white px-3.5 py-1.5 rounded-lg text-xs">
+                            <i class="fa-solid fa-download mr-1"></i>Relatório CSV
+                        </button>
+                    </div>
                 </div>
                 <div class="max-h-[270px] overflow-y-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="text-[10px] uppercase text-gray-500 font-bold border-b bg-gray-50 sticky top-0">
                             <tr>
                                 <th class="py-2.5 px-4">#</th>
-                                <th class="py-2.5 px-4">Nome (:re) / Extras</th>
+                                <th class="py-2.5 px-4">Nome (:re)</th>
                                 <th class="py-2.5 px-4">Telefone</th>
+                                <th class="py-2.5 px-4">Histórico</th>
                                 <th class="py-2.5 px-4">Verificação</th>
                                 <th class="py-2.5 px-4 text-right">Ação</th>
                             </tr>
@@ -376,7 +391,7 @@
         let isCampaignActive = false, isProcessingCore = false;
         let variaveisMensagem = [""];
         let macrosPersonalizadas = [{ letra: 'a', valor: '' }, { letra: 'b', valor: '' }, { letra: 'c', valor: '' }];
-        let filtroAtual = 'todos', enviadosLote = 0;
+        let filtroAtual = 'todos';
 
         // Estado WebUSB ADB (Compatível com Android 4 até Android 16 / One UI 8.0 / MediaTek Helio G99)
         let usbDevice = null, epIn = null, epOut = null, epInMaxPkt = 512, epOutMaxPkt = 512, claimedIntf = null;
@@ -442,11 +457,11 @@
                 contatosBase, currentIndex, variaveisMensagem, macrosPersonalizadas,
                 app: document.getElementById('cfg-app').value,
                 clickMode: document.getElementById('cfg-click').value,
+                modo: document.getElementById('cfg-modo').value,
                 tapX: document.getElementById('cfg-tap-x').value,
                 tapY: document.getElementById('cfg-tap-y').value,
                 delayMin: document.getElementById('cfg-delay-min').value,
-                delayMax: document.getElementById('cfg-delay-max').value,
-                batchSize: document.getElementById('cfg-batch-size').value
+                delayMax: document.getElementById('cfg-delay-max').value
             }));
         }
 
@@ -459,13 +474,14 @@
                     if (typeof d.currentIndex === 'number') currentIndex = d.currentIndex;
                     if (Array.isArray(d.variaveisMensagem) && d.variaveisMensagem.length) variaveisMensagem = d.variaveisMensagem;
                     if (Array.isArray(d.macrosPersonalizadas) && d.macrosPersonalizadas.length) macrosPersonalizadas = d.macrosPersonalizadas;
-                    if (d.app) document.getElementById('cfg-app').value = d.app;
+                    if (d.app === 'com.whatsapp.w4b' || d.app === 'com.whatsapp') document.getElementById('cfg-app').value = d.app;
+                    else document.getElementById('cfg-app').value = '';
                     if (d.clickMode) document.getElementById('cfg-click').value = d.clickMode;
+                    if (d.modo) document.getElementById('cfg-modo').value = d.modo;
                     if (d.tapX) document.getElementById('cfg-tap-x').value = d.tapX;
                     if (d.tapY) document.getElementById('cfg-tap-y').value = d.tapY;
                     if (d.delayMin) document.getElementById('cfg-delay-min').value = d.delayMin;
                     if (d.delayMax) document.getElementById('cfg-delay-max').value = d.delayMax;
-                    if (d.batchSize !== undefined) document.getElementById('cfg-batch-size').value = d.batchSize;
                 } catch (_) {}
             }
             toggleCoordenadas(); renderMacrosUI(); renderVariacoesUI(); atualizarHeaderUSB();
@@ -618,7 +634,7 @@
                         else { code = cols[0] || 'N/A'; name = cols.slice(1, pIdx).join(' ') || 'Cliente'; rest = cols.slice(pIdx + 1); }
                         const extras = {};
                         rest.forEach((v, idx) => { if (idx < LETRAS.length && v) extras[LETRAS[idx]] = v; });
-                        contatosTemp.push({ name, code, phone, extras, statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
+                        contatosTemp.push({ name, code, phone, extras, historico: '', statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
                         return;
                     }
                 }
@@ -627,7 +643,7 @@
                 const fStr = m[m.length - 1], phone = limparFone(fStr);
                 if (!phone) return;
                 const pos = s.lastIndexOf(fStr), { code, name } = extrairCodNome(s.slice(0, pos)), dep = s.slice(pos + fStr.length).trim();
-                contatosTemp.push({ name, code, phone, extras: dep ? { a: dep } : {}, statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
+                contatosTemp.push({ name, code, phone, extras: dep ? { a: dep } : {}, historico: '', statusEnvio: 'Pendente', detalheStatus: 'Aguardando', horario: '' });
             });
 
             if (!contatosTemp.length) return showToast("Nenhum telefone válido encontrado.", "error");
@@ -670,10 +686,35 @@
             if (isCampaignActive) return showToast("Pause primeiro.", "warning");
             let n = 0;
             contatosBase.forEach((c, i) => {
-                if (c.statusEnvio === 'Falha no Envio' || c.statusEnvio === 'Erro ADB') { c.statusEnvio = 'Pendente'; if (i < currentIndex) currentIndex = i; n++; }
+                if (ehFalha(c.statusEnvio)) { c.statusEnvio = 'Pendente'; if (i < currentIndex) currentIndex = i; n++; }
             });
             if (!n) return showToast("Sem falhas para reenviar.", "info");
             salvarEstado(); atualizarInterface(); showToast(`${n} falha(s) recolocada(s) na fila!`, "success");
+        }
+
+        function recolocarRestritos() {
+            if (isCampaignActive) return showToast("Pause primeiro.", "warning");
+            let n = 0;
+            contatosBase.forEach((c, i) => {
+                if (c.statusEnvio === 'Restrito') { c.statusEnvio = 'Pendente'; if (i < currentIndex) currentIndex = i; n++; }
+            });
+            if (!n) return showToast("Nenhum contato restrito na lista.", "info");
+            salvarEstado(); atualizarInterface(); showToast(`${n} contato(s) restrito(s) recolocado(s) na fila!`, "success");
+        }
+
+        function enfileirarJaConversou() {
+            if (isCampaignActive) return showToast("Pause primeiro.", "warning");
+            let n = 0;
+            contatosBase.forEach((c, i) => {
+                if (c.historico === 'Já Conversou' && !ehEnv(c.statusEnvio) && c.statusEnvio !== 'Pendente') {
+                    c.statusEnvio = 'Pendente';
+                    if (i < currentIndex) currentIndex = i;
+                    n++;
+                }
+            });
+            if (!n) return showToast("Todos que já conversaram já estão pendentes ou enviados.", "info");
+            if (document.getElementById('cfg-modo').value === 'medir') document.getElementById('cfg-modo').value = 'ja_conversou';
+            salvarEstado(); atualizarInterface(); showToast(`${n} contato(s) com conversa prévia prontos para disparo!`, "success");
         }
 
         const ehEnv = s => s === 'Confirmado ✓✓' || s === 'Enviado ✓';
@@ -681,8 +722,9 @@
 
         function setFiltro(f) {
             filtroAtual = f;
-            ['todos', 'pendente', 'confirmado', 'sem_whats', 'falha'].forEach(k => {
-                document.getElementById(`tab-flt-${k}`).className = (k === f)
+            ['todos', 'pendente', 'confirmado', 'restrito', 'sem_whats', 'falha', 'ja_conversou', 'novo_contato'].forEach(k => {
+                const el = document.getElementById(`tab-flt-${k}`);
+                if (el) el.className = (k === f)
                     ? "px-2.5 py-1 rounded text-[11px] font-bold bg-brand-blue text-white"
                     : "px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-gray-600 border";
             });
@@ -691,23 +733,36 @@
 
         function renderTabela() {
             const tb = document.getElementById('audit-table-body');
-            if (!contatosBase.length) { tb.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">Fila vazia.</td></tr>`; return; }
+            if (!contatosBase.length) { tb.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-gray-400">Fila vazia.</td></tr>`; return; }
             const lista = contatosBase.map((c, idx) => ({ ...c, idx })).filter(c => {
                 if (filtroAtual === 'pendente') return c.statusEnvio === 'Pendente';
                 if (filtroAtual === 'confirmado') return ehEnv(c.statusEnvio);
+                if (filtroAtual === 'restrito') return c.statusEnvio === 'Restrito';
                 if (filtroAtual === 'sem_whats') return c.statusEnvio === 'Sem WhatsApp';
                 if (filtroAtual === 'falha') return ehFalha(c.statusEnvio);
+                if (filtroAtual === 'ja_conversou') return c.historico === 'Já Conversou';
+                if (filtroAtual === 'novo_contato') return c.historico === 'Novo Contato';
                 return true;
             });
-            tb.innerHTML = lista.slice(0, 250).map(c => {
+            if (!lista.length) { tb.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-400">Nenhum contato neste filtro.</td></tr>`; return; }
+
+            tb.innerHTML = lista.slice(0, 300).map(c => {
                 let cor = "bg-gray-100 text-gray-600 border-gray-200";
                 if (ehEnv(c.statusEnvio)) cor = "bg-emerald-50 text-emerald-700 border-emerald-200";
-                if (c.statusEnvio === 'Sem WhatsApp') cor = "bg-amber-50 text-amber-800 border-amber-200";
-                if (ehFalha(c.statusEnvio)) cor = "bg-red-50 text-red-700 border-red-200";
+                else if (c.statusEnvio === 'Restrito') cor = "bg-purple-50 text-purple-700 border-purple-200";
+                else if (c.statusEnvio === 'Sem WhatsApp') cor = "bg-amber-50 text-amber-800 border-amber-200";
+                else if (c.statusEnvio === 'Medido') cor = "bg-sky-50 text-sky-700 border-sky-200";
+                else if (ehFalha(c.statusEnvio)) cor = "bg-red-50 text-red-700 border-red-200";
+
+                let histBadge = `<span class="text-[10px] text-gray-400">-</span>`;
+                if (c.historico === 'Já Conversou') histBadge = `<span class="px-2 py-0.5 rounded bg-blue-50 text-brand-blue border border-blue-200 text-[10px] font-bold">Já Conversou</span>`;
+                else if (c.historico === 'Novo Contato') histBadge = `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold">Novo Contato</span>`;
+
                 return `<tr class="${isCampaignActive && c.idx === currentIndex ? 'bg-blue-50/60' : ''}">
                     <td class="py-2 px-4 font-bold text-gray-400">${c.idx + 1}</td>
                     <td class="py-2 px-4 font-bold text-brand-dark">${esc(c.name)}</td>
                     <td class="py-2 px-4 font-mono font-semibold">${fmtTel(c.phone)}</td>
+                    <td class="py-2 px-4">${histBadge}</td>
                     <td class="py-2 px-4"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ${cor}" title="${esc(c.detalheStatus)}">${esc(c.statusEnvio)}</span> <span class="text-[10px] text-gray-400">${esc(c.horario)}</span></td>
                     <td class="py-2 px-4 text-right">
                         ${c.statusEnvio === 'Pendente'
@@ -722,22 +777,28 @@
             const tot = contatosBase.length;
             const pend = contatosBase.filter(c => c.statusEnvio === 'Pendente').length;
             const conf = contatosBase.filter(c => ehEnv(c.statusEnvio)).length;
+            const rest = contatosBase.filter(c => c.statusEnvio === 'Restrito').length;
             const semW = contatosBase.filter(c => c.statusEnvio === 'Sem WhatsApp').length;
             const fal = contatosBase.filter(c => ehFalha(c.statusEnvio)).length;
             const concl = tot - pend, pct = tot ? Math.round((concl / tot) * 100) : 0;
+            const modo = document.getElementById('cfg-modo').value;
 
             document.getElementById('stat-pendentes').innerText = pend;
             document.getElementById('stat-confirmados').innerText = conf;
+            document.getElementById('stat-restritos').innerText = rest;
             document.getElementById('stat-sem-whats').innerText = semW;
             document.getElementById('stat-falhas').innerText = fal;
             document.getElementById('progress-bar').style.width = `${pct}%`;
             document.getElementById('progress-text-right').innerText = `${pct}% (${concl}/${tot})`;
 
+            const temHistParaEnfileirar = contatosBase.some(c => c.historico === 'Já Conversou' && !ehEnv(c.statusEnvio) && c.statusEnvio !== 'Pendente');
+            document.getElementById('btn-enfileirar-hist').classList.toggle('hidden', !temHistParaEnfileirar || isCampaignActive);
+
             if (!pend) document.getElementById('stat-eta').innerText = "00h 00m";
             else {
                 const min = parseInt(document.getElementById('cfg-delay-min').value, 10) || 8;
                 const max = parseInt(document.getElementById('cfg-delay-max').value, 10) || 21;
-                const seg = Math.ceil(pend * (((min + max) / 2) + 7));
+                const seg = Math.ceil(pend * (((min + max) / 2) + (modo === 'medir' ? 5 : 8)));
                 document.getElementById('stat-eta').innerText = `${String(Math.floor(seg / 3600)).padStart(2,'0')}h ${String(Math.max(1, Math.floor((seg % 3600) / 60))).padStart(2,'0')}m`;
             }
 
@@ -745,13 +806,13 @@
             const banner = document.getElementById('paused-banner');
             if (!isCampaignActive && concl > 0 && pend > 0) {
                 const pIdx = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
-                document.getElementById('btn-start-text').innerText = `CONTINUAR NO CELULAR (DO #${pIdx + 1})`;
+                document.getElementById('btn-start-text').innerText = modo === 'medir' ? `CONTINUAR MEDIÇÃO (DO #${pIdx + 1})` : `CONTINUAR NO CELULAR (DO #${pIdx + 1})`;
                 document.getElementById('btn-start-icon').className = "fa-solid fa-play";
                 banner.classList.remove('hidden'); banner.classList.add('flex');
                 document.getElementById('paused-banner-detail').innerText = `${concl} de ${tot} concluídos. Próximo: ${contatosBase[pIdx].name}.`;
             } else {
-                document.getElementById('btn-start-text').innerText = "INICIAR DISPAROS NO CELULAR";
-                document.getElementById('btn-start-icon').className = "fa-solid fa-paper-plane";
+                document.getElementById('btn-start-text').innerText = modo === 'medir' ? "MEDIR HISTÓRICO NO CELULAR" : "INICIAR DISPAROS NO CELULAR";
+                document.getElementById('btn-start-icon').className = modo === 'medir' ? "fa-solid fa-magnifying-glass" : "fa-solid fa-paper-plane";
                 banner.classList.add('hidden'); banner.classList.remove('flex');
             }
             renderTabela();
@@ -768,7 +829,13 @@
         // Campanha: Iniciar / Pausar / Continuar
         function iniciarOuContinuar() {
             if (!isAdbReady || !usbDevice) return showToast("Conecte o celular via USB ADB primeiro.", "error");
-            if (!variaveisMensagem.some(v => v.trim())) return showToast("Preencha ao menos uma mensagem.", "error");
+            const appSel = document.getElementById('cfg-app').value;
+            if (appSel !== 'com.whatsapp.w4b' && appSel !== 'com.whatsapp') {
+                document.getElementById('cfg-app').focus();
+                return showToast("Selecione se é WhatsApp Business ou Normal antes de iniciar.", "warning");
+            }
+            const modo = document.getElementById('cfg-modo').value;
+            if (modo !== 'medir' && !variaveisMensagem.some(v => v.trim())) return showToast("Preencha ao menos uma mensagem.", "error");
             const prox = contatosBase.findIndex(c => c.statusEnvio === 'Pendente');
             if (prox === -1) return;
             currentIndex = prox;
@@ -818,13 +885,18 @@
             renderTabela();
 
             try {
-                const valid = variaveisMensagem.filter(v => v.trim());
-                const msg = parseMensagem(valid[Math.floor(Math.random() * valid.length)], c);
-                const res = await dispararVerificadoADB(c, msg);
+                const modo = document.getElementById('cfg-modo').value;
+                let msg = '';
+                if (modo !== 'medir') {
+                    const valid = variaveisMensagem.filter(v => v.trim());
+                    msg = parseMensagem(valid[Math.floor(Math.random() * valid.length)], c);
+                }
+                const res = await dispararVerificadoADB(c, msg, modo);
                 if (!res || !isCampaignActive) { isProcessingCore = false; salvarEstado(); atualizarInterface(); return; }
 
+                if (res.historico) c.historico = res.historico;
                 c.statusEnvio = res.status; c.detalheStatus = res.detalhe; c.horario = hora();
-                enviadosLote++; currentIndex++; salvarEstado(); atualizarInterface();
+                currentIndex++; salvarEstado(); atualizarInterface();
 
                 if (!isCampaignActive || !contatosBase.slice(currentIndex).some(x => x.statusEnvio === 'Pendente')) {
                     isProcessingCore = false;
@@ -832,9 +904,9 @@
                     return;
                 }
 
-                const loteMax = parseInt(document.getElementById('cfg-batch-size').value, 10) || 0;
-                let pausa = rnd(parseInt(document.getElementById('cfg-delay-min').value, 10) || 8, parseInt(document.getElementById('cfg-delay-max').value, 10) || 21);
-                if (loteMax > 0 && enviadosLote >= loteMax) { enviadosLote = 0; pausa = rnd(45, 65); }
+                const dMin = parseInt(document.getElementById('cfg-delay-min').value, 10) || 8;
+                const dMax = parseInt(document.getElementById('cfg-delay-max').value, 10) || 21;
+                let pausa = rnd(Math.min(dMin, dMax), Math.max(dMin, dMax));
 
                 for (let s = pausa; s > 0; s--) {
                     if (!isCampaignActive || !isAdbReady) break;
@@ -856,9 +928,297 @@
         // Controle Direto do WhatsApp via ADB (Android 4 ao Android 16 One UI 8.0)
         function resolverPacoteWhatsApp() {
             const e = document.getElementById('cfg-app').value;
-            if (e === 'com.whatsapp.w4b') return (!deviceInfo.hasW4B && deviceInfo.hasWA) ? 'com.whatsapp' : 'com.whatsapp.w4b';
-            if (e === 'com.whatsapp') return (!deviceInfo.hasWA && deviceInfo.hasW4B) ? 'com.whatsapp.w4b' : 'com.whatsapp';
-            return deviceInfo.hasW4B ? 'com.whatsapp.w4b' : (deviceInfo.hasWA ? 'com.whatsapp' : 'com.whatsapp.w4b');
+            return e === 'com.whatsapp' ? 'com.whatsapp' : 'com.whatsapp.w4b';
+        }
+
+        async function acordarAparelho() {
+            if (!isAdbReady) return;
+            if (deviceInfo.sdk >= 20) {
+                await adbShell("input keyevent 224", 2500);
+                if (deviceInfo.sdk >= 26) await adbShell("wm dismiss-keyguard", 2500);
+            } else {
+                await adbShell("input keyevent 82", 2000);
+            }
+        }
+
+        async function lerXmlTela() {
+            if (deviceInfo.sdk < 16) return '';
+            const p = deviceInfo.xmlPath, cmp = deviceInfo.sdk >= 24 ? '--compressed ' : '';
+            let xml = await adbShell(`pkill -f uiautomator >/dev/null 2>&1; rm -f ${p}; uiautomator dump ${cmp}${p} >/dev/null 2>&1 && cat ${p}`, 12000);
+            if (xml && xml.includes('<hierarchy')) return xml;
+            await sleep(350);
+            return await adbShell(`rm -f /sdcard/ui_dump.xml; uiautomator dump ${cmp}/sdcard/ui_dump.xml >/dev/null 2>&1 && cat /sdcard/ui_dump.xml`, 12000);
+        }
+
+        const ehCarregandoWhats = xml => Boolean(xml && /pesquisando|iniciando conversa|carregando|verificando|aguarde|buscando|starting chat|searching|loading|looking up|com\.whatsapp(?:\.w4b)?:id\/progress/i.test(xml));
+
+        const ehSemWhats = xml => Boolean(xml && (
+            /n[aã]o est[aá] no whatsapp|n[aã]o usa o whatsapp|n[aã]o possui whatsapp|n[aã]o tem (?:conta no )?whatsapp/i.test(xml) ||
+            /n[uú]mero de telefone compartilhado[^\"]*inv[aá]lido|n[uú]mero de telefone[^\"]*inv[aá]lido/i.test(xml) ||
+            /n[aã]o foi poss[ií]vel encontrar este n[uú]mero|convidar para o whatsapp|convidar por sms/i.test(xml) ||
+            /isn't on whatsapp|not on whatsapp|invite to whatsapp|phone number shared via url is invalid/i.test(xml)
+        ));
+
+        const ehRestrito = xml => Boolean(xml && (
+            /conta est[aá] restrita|conta restrita|restri[cç][aã]o (?:na|de) conta|conta foi restringida|restringimos sua conta/i.test(xml) ||
+            /n[aã]o pode iniciar novas conversas|n[aã]o [eé] poss[ií]vel iniciar novas conversas/i.test(xml) ||
+            /s[oó] pode responder a (?:pessoas|contatos|conversas)|apenas responder a (?:pessoas|contatos)/i.test(xml) ||
+            /poder[aá] iniciar novas conversas|iniciar novas conversas novamente|limite de novas conversas/i.test(xml) ||
+            /n[aã]o pode enviar mensagens para novos|n[aã]o [eé] poss[ií]vel enviar mensagens para este|sua mensagem n[aã]o p[oô]de ser enviada/i.test(xml) ||
+            /account is restricted|can't start new chats|cannot start new chats|unable to start new chats|only reply to people/i.test(xml)
+        ));
+
+        function acharBotaoEnviar(xml) {
+            if (!xml) return null;
+            for (const n of (xml.match(/<node\b[^>]*>/gi) || [])) {
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/send(?:_container)?"/i.test(n) || /content-desc="(?:Enviar|Send|Enviar mensagem)"/i.test(n)) {
+                    const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+                    if (b) return { x: Math.round((+b[1] + +b[3]) / 2), y: Math.round((+b[2] + +b[4]) / 2) };
+                }
+            }
+            return null;
+        }
+
+        // Inspeciona conversa real: separa tela bloqueada, lista inicial, histórico anterior e status real do balão enviado
+        function inspecionarConversa(xml) {
+            if (!xml || !xml.includes('<hierarchy')) {
+                return { valido: false, noWhats: false, naConversa: false, temComposer: false, sendVis: false, micVis: false, jaConversou: false, dateCount: 0, statusCount: 0, lastStatus: '', hasError: false };
+            }
+            const bloqueado = /com\.android\.systemui:id\/(?:keyguard|lock_icon|bouncer)/i.test(xml);
+            const noWhats = !bloqueado && /package="com\.whatsapp(?:\.w4b)?"/i.test(xml);
+            const temComposer = /resource-id="com\.whatsapp(?:\.w4b)?:id\/(?:entry|input_layout|footer|voice_note_btn|send|send_container)"/i.test(xml);
+            const temTopoChat = /resource-id="com\.whatsapp(?:\.w4b)?:id\/(?:conversation_contact_name|conversation_contact|conversation_title)"/i.test(xml);
+            const naListaPrincipal = !temComposer && !temTopoChat && /resource-id="com\.whatsapp(?:\.w4b)?:id\/(?:fab|conversations_row_contact_name|tab)"/i.test(xml);
+            const naConversa = noWhats && !naListaPrincipal && (temComposer || temTopoChat);
+
+            const sendVis = /resource-id="com\.whatsapp(?:\.w4b)?:id\/send(?:_container)?"/i.test(xml) || /content-desc="(?:Enviar|Send|Enviar mensagem)"/i.test(xml);
+            const micVis = /resource-id="com\.whatsapp(?:\.w4b)?:id\/voice_note_btn"/i.test(xml) || /content-desc="(?:Mensagem de voz|Voice message|Gravar)"/i.test(xml);
+
+            const nodes = xml.match(/<node\b[^>]*>/gi) || [];
+            const statusList = [];
+            let dateCount = 0, msgRows = 0, hasError = false;
+
+            for (const n of nodes) {
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/status"/i.test(n)) {
+                    const cd = (n.match(/content-desc="([^"]*)"/i) || [])[1] || '';
+                    const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+                    const y = b ? +b[4] : 0;
+                    statusList.push({ desc: cd, y });
+                }
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/date"/i.test(n)) {
+                    const tx = ((n.match(/text="([^"]*)"/i) || [])[1] || '') + ' ' + ((n.match(/content-desc="([^"]*)"/i) || [])[1] || '');
+                    if (/\b\d{1,2}:\d{2}\b/.test(tx)) dateCount++;
+                }
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/(?:message_text|caption|audio_row|voice_note_view|thumb|document_attachment|sticker_image|call_row)"/i.test(n)) {
+                    const tx = (n.match(/text="([^"]*)"/i) || [])[1] || '';
+                    if (!/criptografia de ponta a ponta|end-to-end encrypted|conta comercial|business account|mensagens tempor[aá]rias|c[oó]digo de seguran[cç]a/i.test(tx)) {
+                        msgRows++;
+                    }
+                }
+                if (/resource-id="com\.whatsapp(?:\.w4b)?:id\/(?:error|send_error|error_icon|btn_error|delivery_error)"/i.test(n) ||
+                    /content-desc="(?:Erro|Falha ao enviar|N[aã]o enviada|Mensagem n[aã]o enviada|N[aã]o foi poss[ií]vel enviar|Error|Failed|Couldn't send)"/i.test(n)) {
+                    hasError = true;
+                }
+            }
+
+            statusList.sort((a, b) => a.y - b.y);
+            const lastStatus = statusList.length ? statusList[statusList.length - 1].desc : '';
+            const jaConversou = (dateCount > 0 || statusList.length > 0 || msgRows > 0);
+
+            return {
+                valido: true, noWhats, naConversa, temComposer, sendVis, micVis,
+                jaConversou, dateCount, statusCount: statusList.length, lastStatus, hasError
+            };
+        }
+
+        async function fecharConversaLimpo() {
+            await adbShell("input keyevent 4", 2000);
+            await sleep(200);
+            await adbShell("input keyevent 3", 2000);
+        }
+
+        async function dispararVerificadoADB(contato, msg, modo = 'todos') {
+            const sess = adbSessionId, pkg = resolverPacoteWhatsApp(), click = document.getElementById('cfg-click').value;
+            const enc = modo === 'medir' ? '' : encodeURIComponent(msg).replace(/'/g, "%27").replace(/"/g, "%22").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/!/g, "%21").replace(/\*/g, "%2A");
+            const deep = modo === 'medir' ? `whatsapp://send?phone=55${contato.phone}` : `whatsapp://send?phone=55${contato.phone}&text=${enc}`;
+            const uFlag = deviceInfo.sdk >= 24 ? '--user 0 ' : '', wFlag = deviceInfo.sdk >= 21 ? '-W ' : '';
+
+            setFeedback('fa-mobile-screen', 'Acordando Celular...', true, 'text-amber-600', 'bg-amber-100');
+            await acordarAparelho();
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            setFeedback('fa-whatsapp', modo === 'medir' ? 'Consultando Contato...' : 'Abrindo Conversa no Celular...', true, 'text-brand-blue', 'bg-blue-100');
+            let out = await adbShell(`am start ${uFlag}${wFlag}-a android.intent.action.VIEW -f 0x14000000 -p ${pkg} -d '${deep}' 2>&1`, 8000);
+            if (/unable to resolve|does not exist/i.test(out)) {
+                return { status: 'Falha no Envio', detalhe: 'WhatsApp selecionado não está instalado neste celular' };
+            }
+            await sleep(2700);
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            setFeedback('fa-magnifying-glass', 'Auditando Tela e Histórico...', true, 'text-indigo-600', 'bg-indigo-50');
+            let xml1 = await lerXmlTela();
+            for (let t = 0; t < 3 && ehCarregandoWhats(xml1); t++) {
+                if (!isCampaignActive || sess !== adbSessionId) return null;
+                await sleep(1300);
+                xml1 = await lerXmlTela();
+            }
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            if (ehSemWhats(xml1)) {
+                await fecharConversaLimpo();
+                return { status: 'Sem WhatsApp', detalhe: 'Número sem conta no WhatsApp', historico: '' };
+            }
+            if (ehRestrito(xml1)) {
+                await fecharConversaLimpo();
+                return { status: 'Restrito', detalhe: 'Conta restrita para iniciar novas conversas', historico: 'Novo Contato' };
+            }
+
+            let info1 = inspecionarConversa(xml1);
+            if (!info1.naConversa) {
+                await sleep(1400);
+                xml1 = await lerXmlTela();
+                if (ehSemWhats(xml1)) { await fecharConversaLimpo(); return { status: 'Sem WhatsApp', detalhe: 'Número sem conta no WhatsApp', historico: '' }; }
+                if (ehRestrito(xml1)) { await fecharConversaLimpo(); return { status: 'Restrito', detalhe: 'Conta restrita para iniciar novas conversas', historico: 'Novo Contato' }; }
+                info1 = inspecionarConversa(xml1);
+            }
+
+            if (!info1.naConversa) {
+                await adbShell("input keyevent 3", 2000);
+                return { status: 'Falha no Envio', detalhe: 'Tela bloqueada ou conversa não abriu no WhatsApp' };
+            }
+
+            const historico = info1.jaConversou ? 'Já Conversou' : 'Novo Contato';
+
+            // Modo 1: Apenas medir quem já conversou ou não (sem enviar mensagem)
+            if (modo === 'medir') {
+                await fecharConversaLimpo();
+                return { status: 'Medido', detalhe: info1.jaConversou ? 'Histórico de conversa encontrado' : 'Sem conversa anterior', historico };
+            }
+
+            // Modo 2: Disparar somente para quem já conversou (proteção de conta restrita)
+            if (modo === 'ja_conversou' && !info1.jaConversou) {
+                await fecharConversaLimpo();
+                return { status: 'Restrito', detalhe: 'Pulado: Novo contato sem conversa prévia', historico };
+            }
+
+            // Se abriu novo contato mas o WhatsApp bloqueou a barra de digitação (sem caixa de texto/botão enviar)
+            if (!info1.temComposer) {
+                await fecharConversaLimpo();
+                return {
+                    status: !info1.jaConversou ? 'Restrito' : 'Falha no Envio',
+                    detalhe: !info1.jaConversou ? 'Caixa de mensagem bloqueada para novo contato (Restrito)' : 'Caixa de digitação indisponível',
+                    historico
+                };
+            }
+
+            setFeedback('fa-paper-plane', 'Acionando Envio...', true, 'text-white', 'bg-brand-blue');
+            if (click === 'smart') {
+                const pt = acharBotaoEnviar(xml1);
+                if (pt) await adbShell(`input tap ${pt.x} ${pt.y}`, 2500);
+                else await adbShell("input keyevent 66", 2500);
+            } else if (click === 'auto') {
+                await adbShell("input keyevent 66", 2500); await sleep(250); await adbShell("input keyevent 66", 2500);
+            } else {
+                await adbShell(`input tap ${document.getElementById('cfg-tap-x').value || 980} ${document.getElementById('cfg-tap-y').value || 2100}`, 2500);
+            }
+
+            await sleep(1700);
+            if (!isCampaignActive || sess !== adbSessionId) return null;
+
+            let xml2 = await lerXmlTela();
+            if (ehRestrito(xml2)) {
+                await fecharConversaLimpo();
+                return { status: 'Restrito', detalhe: 'Bloqueado por restrição ao enviar para novo contato', historico };
+            }
+            if (ehSemWhats(xml2)) {
+                await fecharConversaLimpo();
+                return { status: 'Sem WhatsApp', detalhe: 'Número inválido no WhatsApp', historico: '' };
+            }
+
+            let info2 = inspecionarConversa(xml2);
+
+            // Se o texto ainda estiver preso na caixa de digitação, tenta clicar Enviar mais uma vez
+            if (info2.naConversa && info2.sendVis && !info2.micVis) {
+                const pt2 = acharBotaoEnviar(xml2);
+                await adbShell(pt2 ? `input tap ${pt2.x} ${pt2.y}` : "input keyevent 66", 2500);
+                await sleep(1500);
+                xml2 = await lerXmlTela();
+                if (ehRestrito(xml2)) { await fecharConversaLimpo(); return { status: 'Restrito', detalhe: 'Bloqueado por restrição ao enviar', historico }; }
+                if (ehSemWhats(xml2)) { await fecharConversaLimpo(); return { status: 'Sem WhatsApp', detalhe: 'Número sem WhatsApp', historico: '' }; }
+                info2 = inspecionarConversa(xml2);
+            }
+
+            if (!info2.naConversa) {
+                await adbShell("input keyevent 3", 2000);
+                return { status: 'Falha no Envio', detalhe: 'Saiu da conversa sem confirmar envio', historico };
+            }
+            if (info2.sendVis && !info2.micVis) {
+                await fecharConversaLimpo();
+                return { status: 'Falha no Envio', detalhe: 'Texto não saiu da caixa de digitação', historico };
+            }
+
+            // Se o balão estiver no ícone de relógio (Aguardando/Pendente), aguarda resposta do servidor do WhatsApp
+            for (let w = 0; w < 2 && /aguardando|pendente|rel[oó]gio|unsent|pending|waiting|enviando|sending/i.test(info2.lastStatus); w++) {
+                if (!isCampaignActive || sess !== adbSessionId) return null;
+                setFeedback('fa-clock', 'Confirmando Recebimento no Servidor...', true, 'text-amber-600', 'bg-amber-50');
+                await sleep(1900);
+                xml2 = await lerXmlTela();
+                if (ehRestrito(xml2)) { await fecharConversaLimpo(); return { status: 'Restrito', detalhe: 'Envio recusado por restrição de conta', historico }; }
+                info2 = inspecionarConversa(xml2);
+            }
+
+            await adbShell("input keyevent 3", 2000);
+
+            if (info2.hasError || /erro|falha|n[aã]o enviad|failed|error|couldn't/i.test(info2.lastStatus)) {
+                return !info1.jaConversou
+                    ? { status: 'Restrito', detalhe: 'Mensagem bloqueada pelo WhatsApp (novo contato)', historico }
+                    : { status: 'Falha no Envio', detalhe: 'WhatsApp retornou erro no envio da mensagem', historico };
+            }
+
+            if (/aguardando|pendente|rel[oó]gio|unsent|pending|waiting|enviando|sending/i.test(info2.lastStatus)) {
+                return !info1.jaConversou
+                    ? { status: 'Restrito', detalhe: 'Mensagem retida no relógio sem aceite do servidor (possível restrição)', historico }
+                    : { status: 'Falha no Envio', detalhe: 'Mensagem presa no relógio (verifique internet do celular)', historico };
+            }
+
+            if (/lida|read|entregue|delivered|vist[ao]|reproduzid|played|seen/i.test(info2.lastStatus)) {
+                return { status: 'Confirmado ✓✓', detalhe: `Entregue no WhatsApp (${historico})`, historico };
+            }
+
+            if (/enviad[ao]|sent/i.test(info2.lastStatus) || info2.statusCount > info1.statusCount || info2.dateCount > info1.dateCount) {
+                return { status: 'Enviado ✓', detalhe: `Confirmado pelo servidor (${historico})`, historico };
+            }
+
+            return !info1.jaConversou
+                ? { status: 'Restrito', detalhe: 'Conversa bloqueada sem registrar nova mensagem', historico }
+                : { status: 'Falha no Envio', detalhe: 'Nenhuma mensagem nova confirmada na conversa', historico };
+        }
+
+                const dMin = parseInt(document.getElementById('cfg-delay-min').value, 10) || 8;
+                const dMax = parseInt(document.getElementById('cfg-delay-max').value, 10) || 21;
+                let pausa = rnd(Math.min(dMin, dMax), Math.max(dMin, dMax));
+
+                for (let s = pausa; s > 0; s--) {
+                    if (!isCampaignActive || !isAdbReady) break;
+                    setFeedback('fa-hourglass-half', `Resfriamento: ${s}s`, false, 'text-gray-600', 'bg-gray-100');
+                    if (s % 9 === 0) await acordarAparelho();
+                    await sleep(1000);
+                }
+                isProcessingCore = false;
+                if (isCampaignActive && isAdbReady) executarLoopFila();
+            } catch (e) {
+                if (!isCampaignActive || !isAdbReady) { isProcessingCore = false; return; }
+                c.statusEnvio = 'Erro ADB'; c.detalheStatus = e.message || 'Falha ADB'; c.horario = hora();
+                currentIndex++; salvarEstado(); atualizarInterface();
+                isProcessingCore = false;
+                if (isCampaignActive && isAdbReady) executarLoopFila();
+            }
+        }
+
+        // Controle Direto do WhatsApp via ADB (Android 4 ao Android 16 One UI 8.0)
+        function resolverPacoteWhatsApp() {
+            const e = document.getElementById('cfg-app').value;
+            return e === 'com.whatsapp' ? 'com.whatsapp' : 'com.whatsapp.w4b';
         }
 
         async function acordarAparelho() {
@@ -1384,9 +1744,9 @@
 
         function exportarCSV() {
             if (!contatosBase.length) return showToast("Fila vazia.", "warning");
-            let csv = "\uFEFFCodigo;Nome;Telefone;Status_Real;Detalhe;Horario\n";
+            let csv = "\uFEFFCodigo;Nome;Telefone;Historico_Conversa;Status_Real;Detalhe;Horario\n";
             contatosBase.forEach(c => {
-                csv += `"${(c.code || '').replace(/"/g,'""')}";"${(c.name || '').replace(/"/g,'""')}";"${c.phone}";"${c.statusEnvio}";"${(c.detalheStatus || '').replace(/"/g,'""')}";"${c.horario || ''}"\n`;
+                csv += `"${(c.code || '').replace(/"/g,'""')}";"${(c.name || '').replace(/"/g,'""')}";"${c.phone}";"${(c.historico || '').replace(/"/g,'""')}";"${c.statusEnvio}";"${(c.detalheStatus || '').replace(/"/g,'""')}";"${c.horario || ''}"\n`;
             });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
