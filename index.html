@@ -392,12 +392,12 @@
         let variaveisMensagem = [""];
         let macrosPersonalizadas = [{ letra: 'a', valor: '' }, { letra: 'b', valor: '' }, { letra: 'c', valor: '' }];
         let filtroAtual = 'todos';
-
-        // Estado WebUSB ADB (Compatível com Android 4 até Android 16 / One UI 8.0 / MediaTek Helio G99)
+        // Estado WebUSB ADB (Compatível com Android 4 até Android 16+ / One UI 7 & 8 / MediaTek, Exynos e Snapdragon)
         let usbDevice = null, epIn = null, epOut = null, epInMaxPkt = 512, epOutMaxPkt = 512, claimedIntf = null;
         let isAdbReady = false, isConnectingUSB = false, adbSessionId = 0, localStreamId = 1;
         let adbMaxPayload = 262144;
         let adbRxBuffer = new Uint8Array(0);
+        let activeTransferIn = null;
         let usbCleanupPromise = Promise.resolve();
         let adbIoLock = Promise.resolve();
         let deviceInfo = { brand: 'Android', model: '', release: '', sdk: 34, xmlPath: '/data/local/tmp/ui_dump.xml', hasW4B: false, hasWA: false };
@@ -1268,21 +1268,24 @@
         function desconectarUSB(motivo, arrancado = false) {
             adbSessionId++;
             isAdbReady = false; isConnectingUSB = false; isProcessingCore = false;
+            activeTransferIn = null;
             adbRxBuffer = new Uint8Array(0);
             setBtnConectar("Conectar USB ADB", false);
             if (isCampaignActive) pausarCampanha(motivo);
             else if (motivo) showToast(motivo, arrancado ? "warning" : "info");
 
-            const dev = usbDevice, intf = claimedIntf;
+            const dev = usbDevice, intf = claimedIntf, inEp = epIn, outEp = epOut;
             usbDevice = null; epIn = null; epOut = null; claimedIntf = null;
             document.getElementById('device-alert-bar').classList.add('hidden');
             atualizarHeaderUSB(); atualizarInterface();
 
             if (dev) {
                 usbCleanupPromise = usbCleanupPromise.catch(() => {}).then(async () => {
-                    if (!arrancado) {
-                        try { if (dev.opened && intf !== null) await comTimeout(dev.releaseInterface(intf), 1500, ""); } catch (_) {}
-                        try { if (dev.opened) await comTimeout(dev.close(), 1500, ""); } catch (_) {}
+                    if (!arrancado && dev.opened) {
+                        if (inEp !== null) await comTimeout(dev.clearHalt('in', inEp), 600, "").catch(() => {});
+                        if (outEp !== null) await comTimeout(dev.clearHalt('out', outEp), 600, "").catch(() => {});
+                        try { if (intf !== null) await comTimeout(dev.releaseInterface(intf), 1500, ""); } catch (_) {}
+                        try { await comTimeout(dev.close(), 1500, ""); } catch (_) {}
                     }
                     await sleep(200);
                 });
@@ -1290,7 +1293,7 @@
             return usbCleanupPromise;
         }
 
-        // Envia SEMPRE cabeçalho de 24 bytes separado do payload (Obrigatório para Android 14/15/16 UsbFfsConnection::ProcessRead)
+        // Envia cabeçalho ADB (24 bytes) separado do payload sem ZLP extra (evita reset de header no Android 15/16 UsbFfsConnection)
         async function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
             if (!usbDevice || epOut === null) throw new Error("USB desconectado");
             const payload = data instanceof Uint8Array ? data : new Uint8Array(data);
@@ -1308,14 +1311,38 @@
                     const chunk = payload.subarray(off, Math.min(off + 16384, payload.length));
                     const r2 = await comTimeout(usbDevice.transferOut(epOut, chunk), 6000, "Timeout enviando payload ADB");
                     if (r2 && r2.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
-                    if (epOutMaxPkt > 0 && chunk.length % epOutMaxPkt === 0 && chunk.length < 16384) {
-                        await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 1500, "").catch(() => {});
-                    }
                 }
             }
         }
 
-        // Leitura sempre em múltiplos de 16384B (32x512 / 16x1024): elimina 100% do erro Babble no WinUSB + MediaTek Helio G99 (Galaxy A16)
+        // Mantém no máximo 1 transferIn ativo no kernel USB e alinha ao packetSize (512B USB 2.0 / 1024B USB 3.0)
+        function bombearLeituraUSB(readSize, sessId) {
+            if (!usbDevice || epIn === null || sessId !== adbSessionId) {
+                return Promise.reject(new Error("USB desconectado"));
+            }
+            if (!activeTransferIn) {
+                const dev = usbDevice, ep = epIn, pktSz = epInMaxPkt || 512;
+                const aligned = Math.min(16384, Math.max(pktSz, Math.ceil(readSize / pktSz) * pktSz));
+                const p = dev.transferIn(ep, aligned).then(res => {
+                    if (activeTransferIn === p) activeTransferIn = null;
+                    if (sessId !== adbSessionId || dev !== usbDevice) return res;
+                    if (res.status === 'stall') {
+                        return dev.clearHalt('in', ep).catch(() => {}).then(() => res);
+                    }
+                    if (res.data && res.data.byteLength > 0) {
+                        anexarRx(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
+                    }
+                    return res;
+                }, err => {
+                    if (activeTransferIn === p) activeTransferIn = null;
+                    throw err;
+                });
+                p.catch(() => {});
+                activeTransferIn = p;
+            }
+            return activeTransferIn;
+        }
+
         async function lerPacoteADB(timeoutMs = 6000, sessId = adbSessionId) {
             if (!usbDevice || epIn === null) throw new Error("USB desconectado");
             const t0 = Date.now();
@@ -1328,11 +1355,7 @@
                     if (pos === -2 && adbRxBuffer.byteLength > 23) adbRxBuffer = adbRxBuffer.slice(adbRxBuffer.byteLength - 23);
                     const rest = timeoutMs - (Date.now() - t0);
                     if (rest <= 0) return null;
-
-                    const res = await comTimeout(usbDevice.transferIn(epIn, 16384), rest, "Timeout lendo resposta do aparelho");
-                    if (sessId !== adbSessionId || !usbDevice) return null;
-                    if (res.status === 'stall') { await usbDevice.clearHalt('in', epIn).catch(() => {}); continue; }
-                    if (res.data && res.data.byteLength > 0) anexarRx(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
+                    await comTimeout(bombearLeituraUSB(epInMaxPkt || 512, sessId), rest, "Timeout lendo resposta do aparelho");
                 }
 
                 if (adbRxBuffer.byteLength < 24) return null;
@@ -1343,12 +1366,31 @@
                     if (sessId !== adbSessionId || !usbDevice) return null;
                     const rest = timeoutMs - (Date.now() - t0);
                     if (rest <= 0) throw new Error("Timeout recebendo dados ADB");
-                    const dRes = await comTimeout(usbDevice.transferIn(epIn, 16384), rest, "Timeout recebendo payload");
-                    if (dRes.status === 'stall') { await usbDevice.clearHalt('in', epIn).catch(() => {}); continue; }
-                    if (dRes.data && dRes.data.byteLength > 0) anexarRx(new Uint8Array(dRes.data.buffer, dRes.data.byteOffset, dRes.data.byteLength));
+                    const rem = len - adbRxBuffer.byteLength;
+                    await comTimeout(bombearLeituraUSB(rem, sessId), rest, "Timeout recebendo payload");
                 }
 
                 return { cmd, arg0, arg1, data: len > 0 ? consumirRx(len) : new Uint8Array(0) };
+            }
+            return null;
+        }
+
+        // Filtra pacotes residuais (CLSE/WRTE/OKAY) de sessões anteriores durante o handshake CNXN/AUTH
+        async function lerPacoteHandshake(timeoutMs, sessId) {
+            const t0 = Date.now();
+            while (Date.now() - t0 < timeoutMs && sessId === adbSessionId && usbDevice) {
+                const rest = timeoutMs - (Date.now() - t0);
+                if (rest <= 0) return null;
+                const pkt = await lerPacoteADB(rest, sessId).catch(err => {
+                    if (/Timeout/i.test(String(err))) return null;
+                    throw err;
+                });
+                if (!pkt) return null;
+                if (pkt.cmd === 0x4E584E43 || pkt.cmd === 0x48545541) return pkt;
+                if (pkt.cmd === 0x45534C43) {
+                    await enviarPacoteADB(0x45534C43, pkt.arg1, pkt.arg0).catch(() => {});
+                }
+                logDiag(`Ignorando pacote residual (0x${pkt.cmd.toString(16)}) durante handshake...`);
             }
             return null;
         }
@@ -1406,9 +1448,14 @@
         }
 
         function buscarInterfaceADB(dev) {
-            for (const cfg of (dev.configurations || [])) {
-                for (const intf of cfg.interfaces) {
-                    for (const alt of intf.alternates) {
+            const cfgs = [];
+            if (dev.configuration) cfgs.push(dev.configuration);
+            for (const c of (dev.configurations || [])) {
+                if (!cfgs.some(x => x.configurationValue === c.configurationValue)) cfgs.push(c);
+            }
+            for (const cfg of cfgs) {
+                for (const intf of (cfg.interfaces || [])) {
+                    for (const alt of (intf.alternates || [])) {
                         if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
                             const inE = alt.endpoints.find(e => e.direction === 'in');
                             const outE = alt.endpoints.find(e => e.direction === 'out');
@@ -1426,16 +1473,17 @@
 
             let escolhido = null;
             try {
-                logDiag("Abrindo seletor de dispositivos USB...");
+                logDiag("Abrindo seletor oficial de interface ADB (255/66/1)...");
                 escolhido = await navigator.usb.requestDevice({
-                    filters: [
-                        { classCode: 255, subclassCode: 66, protocolCode: 1 },
-                        { vendorId: 0x04e8 } // Detecta Samsung Galaxy A16 mesmo se Auto Blocker estiver ocultando ADB
-                    ]
+                    filters: [{ classCode: 255, subclassCode: 66, protocolCode: 1 }]
                 });
             } catch (e) {
                 const pm = String(e?.message || e);
-                if (!/No device selected/i.test(pm)) logDiag("Seletor USB: " + pm, true);
+                if (/No device selected/i.test(pm)) {
+                    logDiag("Nenhum aparelho selecionado. Se um Galaxy A16+ não apareceu na lista, desative o Bloqueador Automático em Segurança e Privacidade e ative a Depuração USB.", true);
+                } else {
+                    logDiag("Seletor USB: " + pm, true);
+                }
                 return;
             }
 
@@ -1446,26 +1494,23 @@
 
             try {
                 logDiag(`Aparelho selecionado: ${escolhido.productName || 'Android'} (VID:0x${escolhido.vendorId.toString(16)})`);
-                const achado = buscarInterfaceADB(escolhido);
-                if (!achado) {
-                    const msg = "A interface ADB (255/66/1) está bloqueada/oculta neste aparelho!";
-                    logDiag(msg, true);
-                    document.getElementById('a16-help-reason').innerText = msg;
-                    abrirModal('modal-a16-help');
-                    await desconectarUSB('', false);
-                    return;
-                }
-
                 usbDevice = escolhido;
                 const jwk = await obterChaveRSA();
                 if (mySess !== adbSessionId) return;
 
-                // Abre porta USB com retentativa anti-busy no Windows
+                // Abre porta USB tolerando dispositivos compostos do Windows (usbccgp.sys nos Samsung One UI 7 / 8)
+                let achado = null;
                 for (let t = 0; t < 6; t++) {
                     try {
                         if (!usbDevice.opened) await comTimeout(usbDevice.open(), 6000, "Falha ao abrir porta USB");
+                        achado = buscarInterfaceADB(usbDevice);
+                        if (!achado) break;
                         if (usbDevice.configuration === null || usbDevice.configuration.configurationValue !== achado.cfgVal) {
-                            await comTimeout(usbDevice.selectConfiguration(achado.cfgVal), 5000, "Falha em selectConfiguration");
+                            try {
+                                await comTimeout(usbDevice.selectConfiguration(achado.cfgVal), 3500, "selectConfiguration");
+                            } catch (cfgErr) {
+                                logDiag("Configuração USB gerenciada pelo Windows Composite (" + (cfgErr?.message || cfgErr) + ")");
+                            }
                         }
                         await comTimeout(usbDevice.claimInterface(achado.intfNum), 5000, "Interface ADB ocupada no Windows");
                         if (achado.alt.alternateSetting !== 0) {
@@ -1478,21 +1523,65 @@
                     }
                 }
 
+                if (!achado) {
+                    const msg = "A interface ADB (255/66/1) está bloqueada/oculta neste aparelho!";
+                    logDiag(msg, true);
+                    document.getElementById('a16-help-reason').innerText = msg;
+                    abrirModal('modal-a16-help');
+                    await desconectarUSB('', false);
+                    return;
+                }
+
                 claimedIntf = achado.intfNum;
                 epIn = achado.inE.endpointNumber;
                 epOut = achado.outE.endpointNumber;
                 epInMaxPkt = achado.inE.packetSize || 512;
                 epOutMaxPkt = achado.outE.packetSize || 512;
+                activeTransferIn = null;
                 adbRxBuffer = new Uint8Array(0);
-                logDiag(`Interface #${claimedIntf} aberta (IN:${epIn}, OUT:${epOut}, Pkt:${epInMaxPkt}B). Enviando CNXN...`);
 
-                // Passo 1: Envia CNXN único padrão Android 16 (24B header separado do banner)
-                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, new TextEncoder().encode("host::\0"));
-                const r1 = await lerPacoteADB(8000, mySess);
+                const cnxnModerno = new TextEncoder().encode("host::features=stat_v2,cmd\0");
+                const cnxnLegado = new TextEncoder().encode("host::DisparaAI\0");
+
+                // Etapa 1: CNXN moderno (Android 9 até Android 16+ / One UI 8.0) sem clearHalt prévio
+                logDiag(`Interface #${claimedIntf} aberta (IN:${epIn}, OUT:${epOut}, Pkt:${epInMaxPkt}B). Enviando CNXN...`);
+                await enviarPacoteADB(0x4E584E43, 0x01000001, 262144, cnxnModerno);
+                let r1 = await lerPacoteHandshake(2800, mySess);
+                if (mySess !== adbSessionId) return;
+
+                // Etapa 2: Ressincronização DATA0/DATA1 (Essencial para controladores DWC3 nos Galaxy A16 5G, A26, A35, A36, A55, A56, S24, S25)
+                if (!r1 && usbDevice) {
+                    logDiag("Ressincronizando endpoints USB (DATA0/DATA1) para Samsung One UI 7/8...");
+                    await usbDevice.clearHalt('out', epOut).catch(() => {});
+                    await usbDevice.clearHalt('in', epIn).catch(() => {});
+                    activeTransferIn = null;
+                    adbRxBuffer = new Uint8Array(0);
+                    await sleep(250);
+                    if (mySess !== adbSessionId) return;
+                    await enviarPacoteADB(0x4E584E43, 0x01000001, 262144, cnxnModerno);
+                    r1 = await lerPacoteHandshake(3500, mySess);
+                }
+                if (mySess !== adbSessionId) return;
+
+                // Etapa 3: Reset USB + CNXN universal caso a sessão anterior do adbd esteja presa
+                if (!r1 && usbDevice) {
+                    logDiag("Reiniciando sessão USB do aparelho e enviando CNXN universal...");
+                    await usbDevice.reset().catch(() => {});
+                    try { await usbDevice.claimInterface(achado.intfNum); } catch (_) {}
+                    if (achado.alt.alternateSetting !== 0) {
+                        await usbDevice.selectAlternateInterface(achado.intfNum, achado.alt.alternateSetting).catch(() => {});
+                    }
+                    activeTransferIn = null;
+                    adbRxBuffer = new Uint8Array(0);
+                    await sleep(300);
+                    if (mySess !== adbSessionId) return;
+                    await enviarPacoteADB(0x4E584E43, 0x01000000, 4096, cnxnLegado);
+                    r1 = await lerPacoteHandshake(4000, mySess);
+                }
                 if (mySess !== adbSessionId) return;
 
                 if (!r1) {
-                    const msg = "O Galaxy A16 recebeu o CNXN mas não respondeu (Bloqueador Automático ativo na One UI 8.0).";
+                    const msg = "O aparelho não respondeu ao protocolo ADB (verifique Bloqueador Automático na One UI 7/8 e modo Transferência de Arquivos).";
                     logDiag(msg, true);
                     document.getElementById('a16-help-reason').innerText = msg;
                     abrirModal('modal-a16-help');
@@ -1507,7 +1596,7 @@
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
                     logDiag("Desafio AUTH (20 bytes) recebido! Testando chave RSA salva...");
                     await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
-                    const r2 = await lerPacoteADB(5000, mySess);
+                    const r2 = await lerPacoteHandshake(3000, mySess);
                     if (mySess !== adbSessionId) return;
 
                     if (r2 && r2.cmd === 0x4E584E43) {
@@ -1515,16 +1604,15 @@
                         isAdbReady = true;
                         logDiag("Chave RSA reconhecida instantaneamente!");
                     } else {
-                        logDiag("Aparelho novo! Enviando Chave Pública Base64 para abrir pop-up na tela do celular...");
+                        logDiag("Enviando Chave Pública Base64 para abrir pop-up 'Permitir depuração USB' no celular...");
                         await enviarPacoteADB(0x48545541, 3, 0, montarPubKeyADB(jwk));
                         setBtnConectar("Toque PERMITIR no Celular (Cancelar)", true);
                         showToast("DESBLOQUEIE A TELA DO CELULAR: Marque 'Sempre permitir' e toque em PERMITIR!", "warning");
 
                         const tAuth = Date.now();
-                        while (Date.now() - tAuth < 60000 && mySess === adbSessionId && !isAdbReady) {
-                            const rAuth = await lerPacoteADB(60000 - (Date.now() - tAuth), mySess).catch(() => null);
-                            if (!rAuth) break;
-                            if (rAuth.cmd === 0x4E584E43) {
+                        while (Date.now() - tAuth < 60000 && mySess === adbSessionId && !isAdbReady && usbDevice) {
+                            const rAuth = await lerPacoteHandshake(4000, mySess);
+                            if (rAuth && rAuth.cmd === 0x4E584E43) {
                                 adbMaxPayload = Math.min(262144, Math.max(4096, rAuth.arg1 || 4096));
                                 isAdbReady = true;
                                 logDiag("Autorização confirmada na tela do celular!");
@@ -1586,25 +1674,35 @@
             adbIoLock = adbIoLock.catch(() => {}).then(async () => {
                 if (!isAdbReady || !usbDevice) return '';
                 const mySess = adbSessionId, myId = localStreamId++, dec = new TextDecoder();
-                let out = '';
+                let out = '', remoteId = 0, closed = false;
                 try {
                     await enviarPacoteADB(0x4E45504F, myId, 0, new TextEncoder().encode("shell:" + cmd + "\0"));
                     const t0 = Date.now();
                     while (Date.now() - t0 < timeoutMs && mySess === adbSessionId && isAdbReady) {
                         const pkt = await lerPacoteADB(Math.min(4500, Math.max(800, timeoutMs - (Date.now() - t0))), mySess);
                         if (!pkt) break;
-                        if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
+                        if (pkt.cmd === 0x59414B4F && pkt.arg1 === myId) {
+                            remoteId = pkt.arg0;
+                        } else if (pkt.cmd === 0x45545257 && pkt.arg1 === myId) {
+                            remoteId = pkt.arg0;
                             if (pkt.data?.byteLength) out += dec.decode(pkt.data, { stream: true });
                             await enviarPacoteADB(0x59414B4F, myId, pkt.arg0);
                         } else if (pkt.cmd === 0x45534C43 && pkt.arg1 === myId) {
+                            closed = true;
                             await enviarPacoteADB(0x45534C43, myId, pkt.arg0).catch(() => {});
                             break;
                         } else if (pkt.cmd === 0x45534C43) {
                             await enviarPacoteADB(0x45534C43, pkt.arg1, pkt.arg0).catch(() => {});
                         }
                     }
+                    if (!closed && remoteId && mySess === adbSessionId && isAdbReady) {
+                        await enviarPacoteADB(0x45534C43, myId, remoteId).catch(() => {});
+                    }
                     return out + dec.decode();
                 } catch (e) {
+                    if (!closed && remoteId && mySess === adbSessionId && isAdbReady) {
+                        await enviarPacoteADB(0x45534C43, myId, remoteId).catch(() => {});
+                    }
                     if (mySess === adbSessionId && isAdbReady && /disconnected|unavailable|transfer/i.test(String(e))) {
                         desconectarUSB("Queda no cabo USB! Campanha pausada.", true);
                     }
