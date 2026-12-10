@@ -1274,7 +1274,7 @@
             if (isCampaignActive) pausarCampanha(motivo);
             else if (motivo) showToast(motivo, arrancado ? "warning" : "info");
 
-            const dev = usbDevice, intf = claimedIntf, inEp = epIn, outEp = epOut;
+            const dev = usbDevice, intf = claimedIntf;
             usbDevice = null; epIn = null; epOut = null; claimedIntf = null;
             document.getElementById('device-alert-bar').classList.add('hidden');
             atualizarHeaderUSB(); atualizarInterface();
@@ -1282,18 +1282,17 @@
             if (dev) {
                 usbCleanupPromise = usbCleanupPromise.catch(() => {}).then(async () => {
                     if (!arrancado && dev.opened) {
-                        if (inEp !== null) await comTimeout(dev.clearHalt('in', inEp), 600, "").catch(() => {});
-                        if (outEp !== null) await comTimeout(dev.clearHalt('out', outEp), 600, "").catch(() => {});
-                        try { if (intf !== null) await comTimeout(dev.releaseInterface(intf), 1500, ""); } catch (_) {}
-                        try { await comTimeout(dev.close(), 1500, ""); } catch (_) {}
+                        // Não enviar clearHalt nem reset(): no Android 14/15/16 (UsbFfsConnection) isso gera -EPIPE e derruba o USB do Galaxy A16+
+                        try { if (intf !== null) await comTimeout(dev.releaseInterface(intf), 3000, ""); } catch (_) {}
+                        try { await comTimeout(dev.close(), 3000, ""); } catch (_) {}
                     }
-                    await sleep(200);
+                    await sleep(180);
                 });
             }
             return usbCleanupPromise;
         }
 
-        // Envia cabeçalho ADB (24 bytes) separado do payload sem ZLP extra (evita reset de header no Android 15/16 UsbFfsConnection)
+        // Envia cabeçalho ADB (24 bytes) separado do payload (exigido pelo UsbFfsConnection do Android 14/15/16+)
         async function enviarPacoteADB(cmd, arg0, arg1, data = new Uint8Array(0)) {
             if (!usbDevice || epOut === null) throw new Error("USB desconectado");
             const payload = data instanceof Uint8Array ? data : new Uint8Array(data);
@@ -1303,19 +1302,23 @@
             v.setUint32(0, cmd, true); v.setUint32(4, arg0, true); v.setUint32(8, arg1, true);
             v.setUint32(12, payload.length, true); v.setUint32(16, sum, true); v.setUint32(20, (cmd ^ 0xffffffff) >>> 0, true);
 
-            const r1 = await comTimeout(usbDevice.transferOut(epOut, hdr), 5000, "Timeout enviando header ADB");
+            const r1 = await comTimeout(usbDevice.transferOut(epOut, hdr), 6000, "Timeout enviando header ADB");
             if (r1 && r1.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
 
             if (payload.length > 0) {
                 for (let off = 0; off < payload.length; off += 16384) {
                     const chunk = payload.subarray(off, Math.min(off + 16384, payload.length));
-                    const r2 = await comTimeout(usbDevice.transferOut(epOut, chunk), 6000, "Timeout enviando payload ADB");
+                    const r2 = await comTimeout(usbDevice.transferOut(epOut, chunk), 7000, "Timeout enviando payload ADB");
                     if (r2 && r2.status === 'stall') await usbDevice.clearHalt('out', epOut).catch(() => {});
+                    // Envia ZLP somente quando o bloco < 16KB é múltiplo exato do pacote USB (fecha o IoReadBlock de 16KB do adbd)
+                    if (epOutMaxPkt > 0 && chunk.length < 16384 && (chunk.length % epOutMaxPkt === 0)) {
+                        await comTimeout(usbDevice.transferOut(epOut, new Uint8Array(0)), 1500, "").catch(() => {});
+                    }
                 }
             }
         }
 
-        // Mantém no máximo 1 transferIn ativo no kernel USB e alinha ao packetSize (512B USB 2.0 / 1024B USB 3.0)
+        // Mantém no máximo 1 transferIn ativo no WinUSB e alinha ao packetSize (512B USB 2.0 / 1024B USB 3.0)
         function bombearLeituraUSB(readSize, sessId) {
             if (!usbDevice || epIn === null || sessId !== adbSessionId) {
                 return Promise.reject(new Error("USB desconectado"));
@@ -1416,11 +1419,12 @@
         }
 
         function assinarTokenADB(jwk, token) {
+            const tok = token.length > 20 ? token.subarray(0, 20) : token;
             const pfx = new Uint8Array([0x30,0x21,0x30,0x09,0x06,0x05,0x2b,0x0e,0x03,0x02,0x1a,0x05,0x00,0x04,0x14]);
-            const k = 256, ps = k - 3 - pfx.length - token.length, em = new Uint8Array(k);
+            const k = 256, ps = k - 3 - pfx.length - tok.length, em = new Uint8Array(k);
             em[0] = 0; em[1] = 1;
             for (let i = 0; i < ps; i++) em[2 + i] = 0xff;
-            em[2 + ps] = 0; em.set(pfx, 3 + ps); em.set(token, 3 + ps + pfx.length);
+            em[2 + ps] = 0; em.set(pfx, 3 + ps); em.set(tok, 3 + ps + pfx.length);
             let sig = modPow(toBig(em), toBig(b64UrlBytes(jwk.d)), toBig(b64UrlBytes(jwk.n)));
             const out = new Uint8Array(k);
             for (let i = k - 1; i >= 0; i--) { out[i] = Number(sig & 0xffn); sig >>= 8n; }
@@ -1447,24 +1451,114 @@
             return new TextEncoder().encode(btoa(bin) + " DisparaAI@PC\0");
         }
 
+        // Prioriza SEMPRE a configuração já ativa no Windows para nunca reiniciar o driver composto da Samsung (ssudbus.sys)
         function buscarInterfaceADB(dev) {
-            const cfgs = [];
-            if (dev.configuration) cfgs.push(dev.configuration);
-            for (const c of (dev.configurations || [])) {
-                if (!cfgs.some(x => x.configurationValue === c.configurationValue)) cfgs.push(c);
+            if (dev.configuration) {
+                for (const intf of (dev.configuration.interfaces || [])) {
+                    for (const alt of (intf.alternates || [])) {
+                        if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
+                            const inE = alt.endpoints.find(e => e.direction === 'in');
+                            const outE = alt.endpoints.find(e => e.direction === 'out');
+                            if (inE && outE) {
+                                return { cfgVal: dev.configuration.configurationValue, intfNum: intf.interfaceNumber, alt, inE, outE, alreadyActive: true };
+                            }
+                        }
+                    }
+                }
             }
-            for (const cfg of cfgs) {
+            for (const cfg of (dev.configurations || [])) {
                 for (const intf of (cfg.interfaces || [])) {
                     for (const alt of (intf.alternates || [])) {
                         if (alt.interfaceClass === 255 && alt.interfaceSubclass === 66 && alt.interfaceProtocol === 1) {
                             const inE = alt.endpoints.find(e => e.direction === 'in');
                             const outE = alt.endpoints.find(e => e.direction === 'out');
-                            if (inE && outE) return { cfgVal: cfg.configurationValue, intfNum: intf.interfaceNumber, alt, inE, outE };
+                            if (inE && outE) {
+                                return { cfgVal: cfg.configurationValue, intfNum: intf.interfaceNumber, alt, inE, outE, alreadyActive: false };
+                            }
                         }
                     }
                 }
             }
             return null;
+        }
+
+        // Recupera automaticamente a nova instância USBDevice quando o Samsung One UI 7/8 reenfileira a porta USB (ex: pop-up MTP / desbloqueio)
+        async function recuperarDispositivoReenumerado(vid, pid, serial) {
+            try {
+                const lista = await navigator.usb.getDevices();
+                if (serial) {
+                    const porSerial = lista.find(d => d.serialNumber === serial && d.vendorId === vid && buscarInterfaceADB(d));
+                    if (porSerial) return porSerial;
+                    const porSerialQualquer = lista.find(d => d.serialNumber === serial && d.vendorId === vid);
+                    if (porSerialQualquer) return porSerialQualquer;
+                }
+                const porVidPid = lista.find(d => d.vendorId === vid && d.productId === pid && buscarInterfaceADB(d));
+                if (porVidPid) return porVidPid;
+                return lista.find(d => d.vendorId === vid && buscarInterfaceADB(d)) || null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        // Abre e reivindica a interface ADB sem timeouts curtos falsos e com auto-recuperação se o Samsung desconectar/reenumerar no meio
+        async function abrirEReivindicarADB(devInicial, mySess) {
+            await usbCleanupPromise.catch(() => {});
+            const vid = devInicial.vendorId, pid = devInicial.productId, serial = devInicial.serialNumber || '';
+            let dev = devInicial;
+            let accessDeniedCount = 0;
+
+            for (let t = 0; t < 6; t++) {
+                if (mySess !== adbSessionId) return null;
+                try {
+                    if (!dev) {
+                        dev = await recuperarDispositivoReenumerado(vid, pid, serial);
+                        if (!dev) { await sleep(800); continue; }
+                    }
+                    if (!dev.opened) {
+                        await comTimeout(dev.open(), 20000, "Tempo esgotado no Windows ao abrir o dispositivo USB");
+                    }
+                    const achado = buscarInterfaceADB(dev);
+                    if (!achado) return { dev, achado: null };
+
+                    // Só chama selectConfiguration se o Windows realmente não tiver nenhuma configuração ativa com ADB
+                    if (!achado.alreadyActive && (dev.configuration === null || dev.configuration.configurationValue !== achado.cfgVal)) {
+                        try {
+                            await comTimeout(dev.selectConfiguration(achado.cfgVal), 6000, "selectConfiguration");
+                        } catch (cfgErr) {
+                            logDiag("Mantendo configuração nativa do Windows (" + (cfgErr?.message || cfgErr) + ")");
+                        }
+                    }
+
+                    // Aguarda o WinUSB inicializar sem cortar em 5s (evita falso erro de interface ocupada em hubs/Samsung One UI 7 & 8)
+                    await comTimeout(dev.claimInterface(achado.intfNum), 20000, "Tempo esgotado no Windows ao inicializar o driver WinUSB");
+                    if (achado.alt.alternateSetting !== 0) {
+                        await dev.selectAlternateInterface(achado.intfNum, achado.alt.alternateSetting).catch(() => {});
+                    }
+                    return { dev, achado };
+                } catch (err) {
+                    const msg = String(err?.message || err);
+                    if (/disconnected|NotFoundError|No device|unavailable/i.test(msg) && t < 5) {
+                        logDiag(`Porta USB do aparelho reenumerou no Windows (tentativa ${t + 1}/6). Reconectando automaticamente...`);
+                        dev = null;
+                        await sleep(950);
+                        continue;
+                    }
+                    if (/state is in progress|InvalidStateError/i.test(msg) && t < 5) {
+                        logDiag(`Aguardando driver USB do Windows concluir transição (${t + 1}/6)...`);
+                        await sleep(700);
+                        continue;
+                    }
+                    if (/Access denied|SecurityError|Unable to claim interface/i.test(msg)) {
+                        accessDeniedCount++;
+                        if (accessDeniedCount < 3 && t < 5) {
+                            await sleep(650);
+                            continue;
+                        }
+                    }
+                    throw err;
+                }
+            }
+            throw new Error("O celular desconectou e reconectou a porta USB repetidamente. Deixe a tela desbloqueada em Transferência de Arquivos e clique em Conectar novamente.");
         }
 
         async function conectarUSB() {
@@ -1480,7 +1574,7 @@
             } catch (e) {
                 const pm = String(e?.message || e);
                 if (/No device selected/i.test(pm)) {
-                    logDiag("Nenhum aparelho selecionado. Se um Galaxy A16+ não apareceu na lista, desative o Bloqueador Automático em Segurança e Privacidade e ative a Depuração USB.", true);
+                    logDiag("Nenhum aparelho selecionado. Se um Galaxy A16+ não apareceu, desative o Bloqueador Automático em Segurança e Privacidade e ative a Depuração USB.", true);
                 } else {
                     logDiag("Seletor USB: " + pm, true);
                 }
@@ -1494,36 +1588,13 @@
 
             try {
                 logDiag(`Aparelho selecionado: ${escolhido.productName || 'Android'} (VID:0x${escolhido.vendorId.toString(16)})`);
-                usbDevice = escolhido;
                 const jwk = await obterChaveRSA();
                 if (mySess !== adbSessionId) return;
 
-                // Abre porta USB tolerando dispositivos compostos do Windows (usbccgp.sys nos Samsung One UI 7 / 8)
-                let achado = null;
-                for (let t = 0; t < 6; t++) {
-                    try {
-                        if (!usbDevice.opened) await comTimeout(usbDevice.open(), 6000, "Falha ao abrir porta USB");
-                        achado = buscarInterfaceADB(usbDevice);
-                        if (!achado) break;
-                        if (usbDevice.configuration === null || usbDevice.configuration.configurationValue !== achado.cfgVal) {
-                            try {
-                                await comTimeout(usbDevice.selectConfiguration(achado.cfgVal), 3500, "selectConfiguration");
-                            } catch (cfgErr) {
-                                logDiag("Configuração USB gerenciada pelo Windows Composite (" + (cfgErr?.message || cfgErr) + ")");
-                            }
-                        }
-                        await comTimeout(usbDevice.claimInterface(achado.intfNum), 5000, "Interface ADB ocupada no Windows");
-                        if (achado.alt.alternateSetting !== 0) {
-                            await usbDevice.selectAlternateInterface(achado.intfNum, achado.alt.alternateSetting).catch(() => {});
-                        }
-                        break;
-                    } catch (openErr) {
-                        if (t < 5 && /state is in progress|InvalidStateError/i.test(String(openErr))) { await sleep(550); continue; }
-                        throw openErr;
-                    }
-                }
+                let aberto = await abrirEReivindicarADB(escolhido, mySess);
+                if (mySess !== adbSessionId || !aberto) return;
 
-                if (!achado) {
+                if (!aberto.achado) {
                     const msg = "A interface ADB (255/66/1) está bloqueada/oculta neste aparelho!";
                     logDiag(msg, true);
                     document.getElementById('a16-help-reason').innerText = msg;
@@ -1532,56 +1603,56 @@
                     return;
                 }
 
-                claimedIntf = achado.intfNum;
-                epIn = achado.inE.endpointNumber;
-                epOut = achado.outE.endpointNumber;
-                epInMaxPkt = achado.inE.packetSize || 512;
-                epOutMaxPkt = achado.outE.packetSize || 512;
-                activeTransferIn = null;
-                adbRxBuffer = new Uint8Array(0);
-
-                const cnxnModerno = new TextEncoder().encode("host::features=stat_v2,cmd\0");
-                const cnxnLegado = new TextEncoder().encode("host::DisparaAI\0");
-
-                // Etapa 1: CNXN moderno (Android 9 até Android 16+ / One UI 8.0) sem clearHalt prévio
-                logDiag(`Interface #${claimedIntf} aberta (IN:${epIn}, OUT:${epOut}, Pkt:${epInMaxPkt}B). Enviando CNXN...`);
-                await enviarPacoteADB(0x4E584E43, 0x01000001, 262144, cnxnModerno);
-                let r1 = await lerPacoteHandshake(2800, mySess);
-                if (mySess !== adbSessionId) return;
-
-                // Etapa 2: Ressincronização DATA0/DATA1 (Essencial para controladores DWC3 nos Galaxy A16 5G, A26, A35, A36, A55, A56, S24, S25)
-                if (!r1 && usbDevice) {
-                    logDiag("Ressincronizando endpoints USB (DATA0/DATA1) para Samsung One UI 7/8...");
-                    await usbDevice.clearHalt('out', epOut).catch(() => {});
-                    await usbDevice.clearHalt('in', epIn).catch(() => {});
+                const configurarEndpoints = info => {
+                    usbDevice = info.dev;
+                    claimedIntf = info.achado.intfNum;
+                    epIn = info.achado.inE.endpointNumber;
+                    epOut = info.achado.outE.endpointNumber;
+                    epInMaxPkt = info.achado.inE.packetSize || 512;
+                    epOutMaxPkt = info.achado.outE.packetSize || 512;
                     activeTransferIn = null;
                     adbRxBuffer = new Uint8Array(0);
-                    await sleep(250);
-                    if (mySess !== adbSessionId) return;
-                    await enviarPacoteADB(0x4E584E43, 0x01000001, 262144, cnxnModerno);
-                    r1 = await lerPacoteHandshake(3500, mySess);
+                };
+                configurarEndpoints(aberto);
+
+                const cnxnModerno = new TextEncoder().encode("host::features=shell_v2,cmd,stat_v2\0");
+                const cnxnUniversal = new TextEncoder().encode("host::DisparaAI\0");
+
+                logDiag(`Interface #${claimedIntf} aberta (IN:${epIn}, OUT:${epOut}, Pkt:${epInMaxPkt}B). Enviando CNXN...`);
+                let r1 = null;
+                try {
+                    await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, cnxnModerno);
+                    r1 = await lerPacoteHandshake(5000, mySess);
+                } catch (hsErr) {
+                    // Se o Samsung reenumerou a porta USB bem durante o primeiro CNXN (ex: usuário tocou em Permitir MTP), recupera sem cair
+                    if (/disconnected|NotFoundError|transfer|unavailable/i.test(String(hsErr)) && mySess === adbSessionId) {
+                        logDiag("Reenumeração USB detectada durante handshake. Reabrindo interface automaticamente...");
+                        await sleep(950);
+                        const novoDev = await recuperarDispositivoReenumerado(escolhido.vendorId, escolhido.productId, escolhido.serialNumber || '');
+                        if (novoDev) {
+                            aberto = await abrirEReivindicarADB(novoDev, mySess);
+                            if (aberto && aberto.achado) {
+                                configurarEndpoints(aberto);
+                                await enviarPacoteADB(0x4E584E43, 0x01000001, 1048576, cnxnModerno);
+                                r1 = await lerPacoteHandshake(5000, mySess);
+                            }
+                        }
+                    } else {
+                        throw hsErr;
+                    }
                 }
                 if (mySess !== adbSessionId) return;
 
-                // Etapa 3: Reset USB + CNXN universal caso a sessão anterior do adbd esteja presa
+                // Tentativa limpa sem clearHalt e sem usbDevice.reset() caso o primeiro pacote tenha sido ignorado pelo adbd
                 if (!r1 && usbDevice) {
-                    logDiag("Reiniciando sessão USB do aparelho e enviando CNXN universal...");
-                    await usbDevice.reset().catch(() => {});
-                    try { await usbDevice.claimInterface(achado.intfNum); } catch (_) {}
-                    if (achado.alt.alternateSetting !== 0) {
-                        await usbDevice.selectAlternateInterface(achado.intfNum, achado.alt.alternateSetting).catch(() => {});
-                    }
-                    activeTransferIn = null;
-                    adbRxBuffer = new Uint8Array(0);
-                    await sleep(300);
-                    if (mySess !== adbSessionId) return;
-                    await enviarPacoteADB(0x4E584E43, 0x01000000, 4096, cnxnLegado);
-                    r1 = await lerPacoteHandshake(4000, mySess);
+                    logDiag("Reenviando CNXN compatível sem reiniciar a porta USB...");
+                    await enviarPacoteADB(0x4E584E43, 0x01000000, 262144, cnxnUniversal);
+                    r1 = await lerPacoteHandshake(5000, mySess);
                 }
                 if (mySess !== adbSessionId) return;
 
                 if (!r1) {
-                    const msg = "O aparelho não respondeu ao protocolo ADB (verifique Bloqueador Automático na One UI 7/8 e modo Transferência de Arquivos).";
+                    const msg = "O aparelho não respondeu ao protocolo ADB (desbloqueie a tela, verifique se o Bloqueador Automático está Desativado e deixe o USB em Transferência de Arquivos).";
                     logDiag(msg, true);
                     document.getElementById('a16-help-reason').innerText = msg;
                     abrirModal('modal-a16-help');
@@ -1594,9 +1665,9 @@
                     isAdbReady = true;
                     logDiag("Autenticado direto via CNXN!");
                 } else if (r1.cmd === 0x48545541 && r1.arg0 === 1) {
-                    logDiag("Desafio AUTH (20 bytes) recebido! Testando chave RSA salva...");
+                    logDiag("Desafio AUTH recebido! Testando chave RSA salva...");
                     await enviarPacoteADB(0x48545541, 2, 0, assinarTokenADB(jwk, r1.data));
-                    const r2 = await lerPacoteHandshake(3000, mySess);
+                    const r2 = await lerPacoteHandshake(3500, mySess);
                     if (mySess !== adbSessionId) return;
 
                     if (r2 && r2.cmd === 0x4E584E43) {
@@ -1662,8 +1733,8 @@
                 const m = String(err?.message || err);
                 logDiag("ERRO USB: " + m, true);
                 await desconectarUSB('', false);
-                if (/Access denied|claimed|ocupada/i.test(m)) {
-                    showToast("Porta ocupada no Windows! Feche outra aba do disparador ou encerre o adb.exe no Gerenciador de Tarefas.", "error");
+                if (/Access denied|SecurityError|Unable to claim interface/i.test(m)) {
+                    showToast("Outra aba do Chrome ou programa (como Samsung Smart Switch / Vincular ao Celular) está segurando este USB.", "error");
                 } else {
                     showToast("Erro USB: " + m, "error");
                 }
